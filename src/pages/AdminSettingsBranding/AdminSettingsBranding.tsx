@@ -140,7 +140,7 @@ const AdminSettingsBranding = () => {
             {nameError && <small id="branding-name-error" className={uiStyles("branding-field-error")} role="alert">{nameError}</small>}
           </label>
 
-          <label className={uiStyles("branding-visibility-toggle")}>
+          <label>
             <span>Exibir nome no menu lateral</span>
             <Switch
               checked={form.showNameInSidebar}

@@ -58,7 +58,7 @@ export function useAllBookings(options?: UseAllBookingsOptions) {
       try {
         const res = await authenticatedFetch(url)
         if (!res.ok) {
-          throw new Error("Failed to fetch bookings")
+          throw new Error("Não foi possível carregar as reservas")
         }
         const data = await res.json()
         logApiResponse(url, res.status, { count: data?.data?.length || 0 })

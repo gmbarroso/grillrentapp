@@ -8,6 +8,8 @@ import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { useLoading } from "../../context/LoadingContext"
 import { useToast } from "../../context/ToastContext"
+import { authBackground } from "../../components/auth/auth.styles"
+import { cn } from "../../lib/utils"
 import { BrandMark } from "../../components"
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
@@ -89,9 +91,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <section className="shadcn-pilot tw:relative tw:flex tw:min-h-dvh tw:items-center tw:justify-center tw:overflow-hidden tw:bg-background tw:p-5" aria-labelledby="login-title">
-      <div className="tw:pointer-events-none tw:absolute tw:-right-40 tw:-top-44 tw:size-[460px] tw:rounded-full tw:bg-muted" aria-hidden="true" />
-      <div className="tw:pointer-events-none tw:absolute tw:-bottom-64 tw:-left-56 tw:size-[460px] tw:rounded-full tw:bg-muted" aria-hidden="true" />
+    <section className={cn("shadcn-pilot tw:relative tw:flex tw:min-h-dvh tw:items-center tw:justify-center tw:overflow-hidden tw:p-5", authBackground)} aria-labelledby="login-title">
       <div className="tw:relative tw:z-10 tw:flex tw:w-full tw:flex-col tw:items-center tw:gap-5">
         <BrandMark />
         <Card className="tw:w-full tw:max-w-[420px] tw:gap-6 tw:shadow-lg tw:shadow-primary/5">

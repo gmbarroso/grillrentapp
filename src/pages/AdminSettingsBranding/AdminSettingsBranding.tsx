@@ -1,10 +1,14 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Switch } from "../../components/ui/switch"
+import { Input as UiInput } from "../../components/ui/input"
+import { Textarea as UiTextarea } from "../../components/ui/textarea"
 import { useEffect, useMemo, useState } from "react"
 import { Building2, Clock3, Mail, MapPin, Phone, Undo2 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Button, ImageDropzone, SettingsFormPageSkeleton } from "../../components"
 import { useToast } from "../../context/ToastContext"
 import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
-import "./AdminSettingsBranding.css"
+import { styles as uiStyles } from "./AdminSettingsBranding.styles"
 
 interface BrandingFormState {
   showNameInSidebar: boolean
@@ -80,20 +84,20 @@ const AdminSettingsBranding = () => {
   }
 
   return (
-    <div className="admin-branding-page">
-      <Link to="/admin/settings" className="settings-back-link">
+    <div className={uiStyles("admin-branding-page")}>
+      <Link to="/admin/settings" className={uiStyles("settings-back-link")}>
         <Undo2 size={14} />
         Configurações
       </Link>
 
-      <header className="admin-page-heading">
+      <header className={uiStyles("admin-page-heading")}>
         <h2>Identidade</h2>
         <p>Personalize o nome do condomínio, logotipo e dados de contato</p>
       </header>
 
-      <section className="branding-card">
+      <UiCard as="section" className={uiStyles("branding-card")}>
         <header>
-          <span className="settings-icon blue">
+          <span className={uiStyles("settings-icon blue")}>
             <Building2 size={15} />
           </span>
           <div>
@@ -102,7 +106,7 @@ const AdminSettingsBranding = () => {
           </div>
         </header>
 
-        <div className="logo-row">
+        <div className={uiStyles("logo-row")}>
           <ImageDropzone
             imageUrl={form.logoUrl}
             onImageChange={(logoUrl) => setForm((prev) => ({ ...prev, logoUrl }))}
@@ -116,10 +120,10 @@ const AdminSettingsBranding = () => {
           />
         </div>
 
-        <div className="branding-form-grid">
+        <div className={uiStyles("branding-form-grid")}>
           <label>
             <span><Building2 size={13} />Nome do Condomínio *</span>
-            <input
+            <UiInput
               value={form.name}
               required
               minLength={2}
@@ -133,14 +137,12 @@ const AdminSettingsBranding = () => {
               disabled={isLoading || isSaving}
             />
             <small id="branding-name-help">O nome é obrigatório para identificar o condomínio.</small>
-            {nameError && <small id="branding-name-error" className="branding-field-error" role="alert">{nameError}</small>}
+            {nameError && <small id="branding-name-error" className={uiStyles("branding-field-error")} role="alert">{nameError}</small>}
           </label>
 
-          <label className="branding-visibility-toggle">
+          <label className={uiStyles("branding-visibility-toggle")}>
             <span>Exibir nome no menu lateral</span>
-            <input
-              type="checkbox"
-              role="switch"
+            <Switch
               checked={form.showNameInSidebar}
               onChange={(event) => setForm((prev) => ({ ...prev, showNameInSidebar: event.target.checked }))}
               disabled={isLoading || isSaving}
@@ -149,9 +151,9 @@ const AdminSettingsBranding = () => {
             <small id="branding-sidebar-help">Desative para mostrar apenas o logotipo.</small>
           </label>
 
-          <label className="full">
+          <label className={uiStyles("full")}>
             <span><MapPin size={13} />Endereço</span>
-            <textarea
+            <UiTextarea
               rows={2}
               value={form.address}
               onChange={(event) => setForm((prev) => ({ ...prev, address: event.target.value }))}
@@ -160,8 +162,8 @@ const AdminSettingsBranding = () => {
           </label>
 
           <label>
-            <span><Mail size={13} />Email</span>
-            <input
+            <span><Mail size={13} />E-mail</span>
+            <UiInput
               value={form.email}
               onChange={(event) => setForm((prev) => ({ ...prev, email: event.target.value }))}
               disabled={isLoading || isSaving}
@@ -170,16 +172,16 @@ const AdminSettingsBranding = () => {
 
           <label>
             <span><Phone size={13} />Telefone</span>
-            <input
+            <UiInput
               value={form.phone}
               onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
               disabled={isLoading || isSaving}
             />
           </label>
 
-          <label className="full">
+          <label className={uiStyles("full")}>
             <span><Clock3 size={13} />Horário de Funcionamento</span>
-            <input
+            <UiInput
               value={form.businessHours}
               onChange={(event) => setForm((prev) => ({ ...prev, businessHours: event.target.value }))}
               disabled={isLoading || isSaving}
@@ -203,7 +205,7 @@ const AdminSettingsBranding = () => {
             {isSaving ? "Salvando..." : "Salvar Identidade"}
           </Button>
         </footer>
-      </section>
+      </UiCard>
     </div>
   )
 }

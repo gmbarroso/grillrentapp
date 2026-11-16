@@ -20,7 +20,7 @@ export function useOrganizationSettings() {
     try {
       const response = await fetchWithAuthHandling(endpoint)
       if (!response.ok) {
-        const message = await extractApiErrorMessage(response, `Failed to fetch organization settings: ${response.status}`)
+        const message = await extractApiErrorMessage(response, `Não foi possível carregar as configurações do condomínio: ${response.status}`)
         throw new Error(message)
       }
 
@@ -61,7 +61,7 @@ export function useOrganizationSettings() {
         })
 
         if (!response.ok) {
-          const message = await extractApiErrorMessage(response, `Failed to update organization settings: ${response.status}`)
+          const message = await extractApiErrorMessage(response, `Não foi possível atualizar as configurações do condomínio: ${response.status}`)
           throw new Error(message)
         }
 

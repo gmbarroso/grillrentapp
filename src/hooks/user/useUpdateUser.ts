@@ -36,7 +36,7 @@ export function useUpdateUser() {
         })
 
         if (!response.ok) {
-          throw new Error(`Failed to update user: ${response.status}`)
+          throw new Error(`Não foi possível atualizar o morador: ${response.status}`)
         }
 
         const data = (await response.json()) as UpdateUserResponse

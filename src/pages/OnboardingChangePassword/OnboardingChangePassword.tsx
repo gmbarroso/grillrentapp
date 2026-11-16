@@ -1,3 +1,7 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Badge as UiBadge } from "../../components/ui/badge"
+import { Input as UiInput } from "../../components/ui/input"
+import { Button as UiButton } from "../../components/ui/button"
 import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { Eye, EyeOff } from "lucide-react"
@@ -6,7 +10,7 @@ import { useAuth } from "../../context/AuthContext"
 import { useToast } from "../../context/ToastContext"
 import { extractApiErrorMessage, fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
 import { meetsPasswordPolicy, PASSWORD_POLICY_MESSAGE } from "../../utils/passwordPolicy"
-import "../OnboardingEmail/OnboardingFlow.css"
+import { styles as uiStyles } from "../OnboardingEmail/OnboardingFlow.styles"
 
 const API_BASE_URL = getApiBaseUrl()
 
@@ -49,7 +53,7 @@ export default function OnboardingChangePassword() {
       })
 
       if (!response.ok) {
-        const message = await extractApiErrorMessage(response, `Falha ao alterar senha de onboarding (${response.status})`)
+        const message = await extractApiErrorMessage(response, `Falha ao alterar a senha de primeiro acesso (${response.status})`)
         throw new Error(message)
       }
 
@@ -66,38 +70,38 @@ export default function OnboardingChangePassword() {
   }
 
   return (
-    <div className="onboarding-page">
-      <section className="onboarding-card">
-        <span className="onboarding-chip">Passo 3</span>
+    <div className={uiStyles("onboarding-page")}>
+      <UiCard as="section" className={uiStyles("onboarding-card")}>
+        <UiBadge variant="outline" className={uiStyles("onboarding-chip")}>Passo 3</UiBadge>
         <h1>Trocar senha temporária</h1>
         <p>Este passo final é obrigatório antes do acesso completo ao app.</p>
-        <ul className="onboarding-rules">
+        <ul className={uiStyles("onboarding-rules")}>
           <li>{PASSWORD_POLICY_MESSAGE}</li>
           <li>A nova senha deve ser diferente da senha temporária.</li>
           <li>A confirmação deve ser igual à nova senha.</li>
         </ul>
 
-        <form className="onboarding-form" onSubmit={changePassword}>
+        <form className={uiStyles("onboarding-form")} onSubmit={changePassword}>
           <label htmlFor="onboarding-current-password">
             Senha temporária atual
-            <div className="onboarding-password-wrap">
-              <input
+            <div className={uiStyles("onboarding-password-wrap")}>
+              <UiInput
                 id="onboarding-current-password"
                 type={showCurrentPassword ? "text" : "password"}
                 value={currentPassword}
                 onChange={(event) => setCurrentPassword(event.target.value)}
                 required
               />
-              <button type="button" className="onboarding-password-toggle" onClick={() => setShowCurrentPassword((value) => !value)}>
+              <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("onboarding-password-toggle")} onClick={() => setShowCurrentPassword((value) => !value)}>
                 {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              </UiButton>
             </div>
           </label>
 
           <label htmlFor="onboarding-new-password">
             Nova senha
-            <div className="onboarding-password-wrap">
-              <input
+            <div className={uiStyles("onboarding-password-wrap")}>
+              <UiInput
                 id="onboarding-new-password"
                 type={showNewPassword ? "text" : "password"}
                 value={newPassword}
@@ -106,16 +110,16 @@ export default function OnboardingChangePassword() {
                 maxLength={100}
                 required
               />
-              <button type="button" className="onboarding-password-toggle" onClick={() => setShowNewPassword((value) => !value)}>
+              <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("onboarding-password-toggle")} onClick={() => setShowNewPassword((value) => !value)}>
                 {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              </UiButton>
             </div>
           </label>
 
           <label htmlFor="onboarding-confirm-password">
             Confirmar nova senha
-            <div className="onboarding-password-wrap">
-              <input
+            <div className={uiStyles("onboarding-password-wrap")}>
+              <UiInput
                 id="onboarding-confirm-password"
                 type={showConfirmPassword ? "text" : "password"}
                 value={confirmPassword}
@@ -124,22 +128,22 @@ export default function OnboardingChangePassword() {
                 maxLength={100}
                 required
               />
-              <button type="button" className="onboarding-password-toggle" onClick={() => setShowConfirmPassword((value) => !value)}>
+              <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("onboarding-password-toggle")} onClick={() => setShowConfirmPassword((value) => !value)}>
                 {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              </UiButton>
             </div>
           </label>
 
-          <div className="onboarding-actions">
+          <div className={uiStyles("onboarding-actions")}>
             <Button type="button" variant="secondary" onClick={() => navigate("/onboarding/verify-email")} disabled={isSubmitting}>
               Voltar
             </Button>
             <Button type="submit" disabled={isSubmitting} isLoading={isSubmitting} loadingText="Atualizando...">
-              Finalizar onboarding
+              Concluir configuração inicial
             </Button>
           </div>
         </form>
-      </section>
+      </UiCard>
     </div>
   )
 }

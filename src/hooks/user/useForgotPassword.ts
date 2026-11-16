@@ -39,7 +39,7 @@ export function useForgotPassword() {
         body: JSON.stringify(payload),
       })
       if (!response.ok) {
-        throw new Error(`Failed to request reset (${response.status})`)
+        throw new Error(`Não foi possível solicitar a redefinição de senha (${response.status})`)
       }
       const data = await response.json() as ForgotPasswordRequestResponse
       logApiResponse(endpoint, response.status, data)
@@ -62,7 +62,7 @@ export function useForgotPassword() {
         body: JSON.stringify(payload),
       })
       if (!response.ok) {
-        throw new Error(`Failed to confirm reset (${response.status})`)
+        throw new Error(`Não foi possível confirmar a redefinição de senha (${response.status})`)
       }
       const data = await response.json() as ForgotPasswordConfirmResponse
       logApiResponse(endpoint, response.status, data)

@@ -52,7 +52,7 @@ export function useLoginUser() {
       const result = await response.json()
 
       if (!response.ok && response.status !== 201) {
-        const message = result.message || "Login failed"
+        const message = result.message || "Não foi possível entrar na conta"
         const loginError = new Error(message) as LoginApiError
         loginError.status = response.status
         loginError.code = resolveLoginErrorCode(response.status, message)

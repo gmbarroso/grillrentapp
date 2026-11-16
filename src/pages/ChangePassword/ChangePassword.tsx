@@ -1,3 +1,6 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Input as UiInput } from "../../components/ui/input"
+import { Button as UiButton } from "../../components/ui/button"
 import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { Eye, EyeOff } from "lucide-react"
@@ -5,7 +8,7 @@ import { Button } from "../../components"
 import { useToast } from "../../context/ToastContext"
 import { useChangePassword } from "../../hooks/user/useChangePassword"
 import { meetsPasswordPolicy, PASSWORD_POLICY_MESSAGE } from "../../utils/passwordPolicy"
-import "./ChangePassword.css"
+import { styles as uiStyles } from "./ChangePassword.styles"
 
 export default function ChangePassword() {
   const navigate = useNavigate()
@@ -43,21 +46,21 @@ export default function ChangePassword() {
   }
 
   return (
-    <div className="change-password-page">
-      <section className="change-password-card">
+    <div className={uiStyles("change-password-page")}>
+      <UiCard as="section" className={uiStyles("change-password-card")}>
         <h2>Alterar senha</h2>
         <p>Atualize a senha da sua conta. Sua senha atual é obrigatória.</p>
-        <ul className="change-password-rules">
+        <ul className={uiStyles("change-password-rules")}>
           <li>{PASSWORD_POLICY_MESSAGE}</li>
           <li>A nova senha deve ser diferente da senha atual.</li>
           <li>A confirmação deve ser igual à nova senha.</li>
         </ul>
 
-        <form className="change-password-form" onSubmit={submit}>
+        <form className={uiStyles("change-password-form")} onSubmit={submit}>
           <label htmlFor="current-password">
             Senha atual
-            <div className="change-password-input-wrap">
-              <input
+            <div className={uiStyles("change-password-input-wrap")}>
+              <UiInput
                 id="current-password"
                 type={showCurrentPassword ? "text" : "password"}
                 value={currentPassword}
@@ -65,16 +68,16 @@ export default function ChangePassword() {
                 minLength={8}
                 required
               />
-              <button type="button" className="change-password-toggle" onClick={() => setShowCurrentPassword((value) => !value)}>
+              <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("change-password-toggle")} onClick={() => setShowCurrentPassword((value) => !value)}>
                 {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              </UiButton>
             </div>
           </label>
 
           <label htmlFor="new-password">
             Nova senha
-            <div className="change-password-input-wrap">
-              <input
+            <div className={uiStyles("change-password-input-wrap")}>
+              <UiInput
                 id="new-password"
                 type={showNewPassword ? "text" : "password"}
                 value={newPassword}
@@ -83,16 +86,16 @@ export default function ChangePassword() {
                 maxLength={100}
                 required
               />
-              <button type="button" className="change-password-toggle" onClick={() => setShowNewPassword((value) => !value)}>
+              <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("change-password-toggle")} onClick={() => setShowNewPassword((value) => !value)}>
                 {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              </UiButton>
             </div>
           </label>
 
           <label htmlFor="confirm-password">
             Confirmar nova senha
-            <div className="change-password-input-wrap">
-              <input
+            <div className={uiStyles("change-password-input-wrap")}>
+              <UiInput
                 id="confirm-password"
                 type={showConfirmPassword ? "text" : "password"}
                 value={confirmPassword}
@@ -101,13 +104,13 @@ export default function ChangePassword() {
                 maxLength={100}
                 required
               />
-              <button type="button" className="change-password-toggle" onClick={() => setShowConfirmPassword((value) => !value)}>
+              <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("change-password-toggle")} onClick={() => setShowConfirmPassword((value) => !value)}>
                 {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              </UiButton>
             </div>
           </label>
 
-          <div className="change-password-actions">
+          <div className={uiStyles("change-password-actions")}>
             <Button type="button" variant="secondary" onClick={() => navigate("/profile")} disabled={isLoading}>
               Cancelar
             </Button>
@@ -116,7 +119,7 @@ export default function ChangePassword() {
             </Button>
           </div>
         </form>
-      </section>
+      </UiCard>
     </div>
   )
 }

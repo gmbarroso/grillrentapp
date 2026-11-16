@@ -75,7 +75,7 @@ export function useReservedTimes(resourceType: "hourly" | "daily" | undefined, d
         if (!isMounted.current) return
 
         if (!response.ok) {
-          throw new Error("Failed to fetch reserved times")
+          throw new Error("Não foi possível carregar os horários reservados")
         }
 
         const data: ReservedTimesResponse = await response.json()

@@ -1,9 +1,9 @@
 import * as React from "react"
 import { cn } from "../../lib/utils"
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+function Card({ className, as: Comp = "div", ...props }: React.ComponentProps<"div"> & { as?: "div" | "section" | "article" }) {
   return (
-    <div
+    <Comp
       data-slot="card"
       className={cn(
         "tw:flex tw:flex-col tw:gap-6 tw:rounded-xl tw:border tw:border-border tw:bg-card tw:py-6 tw:text-card-foreground tw:shadow-sm",

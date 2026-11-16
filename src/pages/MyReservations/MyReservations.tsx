@@ -7,7 +7,7 @@ import { BookingSection, Button, DashboardHomeSkeleton, Modal, MyNextBookedDates
 import { useAllBookings } from "../../hooks/booking/useAllBookings"
 import { useDeleteBooking } from "../../hooks/booking/useDeleteBooking"
 import { compareBookingStartAsc, isBookingForCurrentUser, isUpcomingBooking } from "../../utils/booking-visibility"
-import "./MyReservations.css"
+import { styles as uiStyles } from "./MyReservations.styles"
 
 const MyReservations = () => {
   const { user, token } = useAuth()
@@ -37,8 +37,6 @@ const MyReservations = () => {
       .sort(compareBookingStartAsc)
   }, [bookings, user])
 
-  const upcomingPreview = useMemo(() => myBookings.slice(0, 4), [myBookings])
-
   const handleBookingCreated = useCallback(async () => {
     await refreshBookings()
   }, [refreshBookings])
@@ -62,12 +60,12 @@ const MyReservations = () => {
     [deleteBooking, refreshBookings, showToast],
   )
 
-  if (isLoading) {
+  if (isLoading && bookings.length === 0) {
     return <DashboardHomeSkeleton />
   }
 
   return (
-    <div className="my-reservations-page">
+    <div className={uiStyles("my-reservations-page")}>
       <TourPageHint
         title="Minhas reservas"
         description="Aqui você cria reservas e acompanha as próximas reservas. Para cancelar, use o botão de remover na reserva e confirme a ação."
@@ -78,7 +76,8 @@ const MyReservations = () => {
       />
 
       <MyNextBookedDates
-        bookings={upcomingPreview}
+        bookings={myBookings}
+        layout="carousel"
         title="Minhas próximas reservas"
         headingLevel="h2"
         emptyMessage="Você não tem reservas."
@@ -86,15 +85,15 @@ const MyReservations = () => {
         isDeletingBooking={isDeletingBooking}
       />
 
-      <div className="my-reservations-booking">
+      <div className={uiStyles("my-reservations-booking")}>
         <BookingSection token={token ?? ""} onBookingCreated={handleBookingCreated} />
       </div>
 
       <Modal isOpen={Boolean(bookingToDeleteId)} onClose={() => setBookingToDeleteId(null)}>
-        <div className="confirm-booking-modal">
+        <div className={uiStyles("confirm-booking-modal")}>
           <h2>Cancelar reserva</h2>
           <p>Deseja realmente cancelar esta reserva?</p>
-          <div className="confirm-booking-actions">
+          <div className={uiStyles("confirm-booking-actions")}>
             <Button variant="secondary" onClick={() => setBookingToDeleteId(null)}>
               Voltar
             </Button>

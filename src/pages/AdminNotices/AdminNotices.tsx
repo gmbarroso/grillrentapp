@@ -5,12 +5,10 @@ import NoticeForm from "../../components/NoticeForm/NoticeForm"
 import { Button, Modal, NoticeBoard, NoticePageSkeleton } from "../../components"
 import { useAllNotices } from "../../hooks/notice/useAllNotices"
 import { useMarkNoticesAsSeen, useNoticeUnreadState } from "../../hooks/notice/useNoticeReadTracking"
-import { useAuth } from "../../context/AuthContext"
 import { useToast } from "../../context/ToastContext"
-import "./AdminNotices.css"
+import { styles as uiStyles } from "./AdminNotices.styles"
 
 const AdminNotices = () => {
-  const { token } = useAuth()
   const { t } = useTranslation()
   const { showToast } = useToast()
   const [showCreateForm, setShowCreateForm] = useState(false)
@@ -27,7 +25,7 @@ const AdminNotices = () => {
     changePage,
     changeLimit,
     refreshNotices,
-  } = useAllNotices(token ?? "")
+  } = useAllNotices()
 
   const sortedNotices = useMemo(
     () => [...notices].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
@@ -67,8 +65,8 @@ const AdminNotices = () => {
   }, [isNoticeReadTrackingEnabled, markNoticesAsSeen])
 
   return (
-    <div className="admin-notices-page">
-      <header className="admin-page-heading with-action">
+    <div className={uiStyles("admin-notices-page")}>
+      <header className={uiStyles("admin-page-heading with-action")}>
         <div>
           <h2>Avisos</h2>
           <p>Crie e gerencie avisos para os moradores</p>
@@ -81,7 +79,7 @@ const AdminNotices = () => {
       </header>
 
       <Modal isOpen={showCreateForm} onClose={() => setShowCreateForm(false)} wide>
-        <div className="admin-notices-modal-body">
+        <div className={uiStyles("admin-notices-modal-body")}>
           <NoticeForm onNoticeCreated={handleNoticeCreated} onCancel={() => setShowCreateForm(false)} />
         </div>
       </Modal>

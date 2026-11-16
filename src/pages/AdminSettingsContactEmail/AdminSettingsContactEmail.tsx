@@ -1,10 +1,14 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { NativeSelect as UiNativeSelect } from "../../components/ui/native-select"
+import { Textarea as UiTextarea } from "../../components/ui/textarea"
+import { Input as UiInput } from "../../components/ui/input"
 import { Mail, Save, Undo2 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useEffect, useMemo, useState } from "react"
 import { Button, SettingsFormPageSkeleton } from "../../components"
 import { useToast } from "../../context/ToastContext"
 import { fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
-import "./AdminSettingsContactEmail.css"
+import { styles as uiStyles } from "./AdminSettingsContactEmail.styles"
 
 type ContactEmailDeliveryMode = "in_app_only" | "in_app_and_email"
 type ContactEmailReplyToMode = "resident_email" | "custom"
@@ -125,21 +129,21 @@ const AdminSettingsContactEmail = () => {
   }
 
   return (
-    <div className="admin-contact-email-page">
-      <Link to="/admin/settings" className="settings-back-link">
+    <div className={uiStyles("admin-contact-email-page")}>
+      <Link to="/admin/settings" className={uiStyles("settings-back-link")}>
         <Undo2 size={14} />
         Configurações
       </Link>
 
-      <header className="admin-page-heading">
+      <header className={uiStyles("admin-page-heading")}>
         <h2>Entrega de E-mail de Contato</h2>
         <p>Defina como as mensagens de contato serão entregues para esta organização.</p>
       </header>
 
-      <section className="contact-email-card">
+      <UiCard as="section" className={uiStyles("contact-email-card")}>
         <header>
-          <div className="head-left">
-            <span className="settings-icon green">
+          <div className={uiStyles("head-left")}>
+            <span className={uiStyles("settings-icon green")}>
               <Mail size={15} />
             </span>
             <div>
@@ -147,21 +151,21 @@ const AdminSettingsContactEmail = () => {
               <p>Sempre armazena mensagens no app. E-mail é opcional.</p>
             </div>
           </div>
-          <small className={`status-chip ${settings.canSendEmail ? "connected" : "disconnected"}`}>{statusLabel}</small>
+          <small className={uiStyles(`status-chip ${settings.canSendEmail ? "connected" : "disconnected"}`)}>{statusLabel}</small>
         </header>
 
-        <div className="form-grid">
+        <div className={uiStyles("form-grid")}>
           <label>
             <span>Modo de Entrega</span>
-            <select value={deliveryMode} onChange={(event) => setDeliveryMode(event.target.value as ContactEmailDeliveryMode)}>
+            <UiNativeSelect value={deliveryMode} onChange={(event) => setDeliveryMode(event.target.value as ContactEmailDeliveryMode)}>
               <option value="in_app_only">Apenas no app</option>
               <option value="in_app_and_email">No app e por e-mail</option>
-            </select>
+            </UiNativeSelect>
           </label>
 
-          <label className="full">
+          <label className={uiStyles("full")}>
             <span>E-mails de Destino (separados por vírgula ou linha)</span>
-            <textarea
+            <UiTextarea
               rows={4}
               value={recipientEmailsText}
               onChange={(event) => setRecipientEmailsText(event.target.value)}
@@ -172,7 +176,7 @@ const AdminSettingsContactEmail = () => {
 
           <label>
             <span>Nome do Remetente (opcional)</span>
-            <input
+            <UiInput
               value={fromName}
               onChange={(event) => setFromName(event.target.value)}
               placeholder="Equipe do Condomínio"
@@ -182,7 +186,7 @@ const AdminSettingsContactEmail = () => {
 
           <label>
             <span>E-mail do Remetente (opcional)</span>
-            <input
+            <UiInput
               value={fromEmail}
               onChange={(event) => setFromEmail(event.target.value)}
               placeholder="contact@condo.com"
@@ -192,19 +196,19 @@ const AdminSettingsContactEmail = () => {
 
           <label>
             <span>Modo de Reply-To</span>
-            <select
+            <UiNativeSelect
               value={replyToMode}
               onChange={(event) => setReplyToMode(event.target.value as ContactEmailReplyToMode)}
               disabled={deliveryMode === "in_app_only"}
             >
               <option value="resident_email">E-mail do morador</option>
               <option value="custom">Reply-To personalizado</option>
-            </select>
+            </UiNativeSelect>
           </label>
 
           <label>
             <span>Reply-To Personalizado</span>
-            <input
+            <UiInput
               value={customReplyTo}
               onChange={(event) => setCustomReplyTo(event.target.value)}
               placeholder="support@condo.com"
@@ -215,7 +219,7 @@ const AdminSettingsContactEmail = () => {
         </div>
 
         {settings.validationErrors.length > 0 ? (
-          <div className="validation-box">
+          <div className={uiStyles("validation-box")}>
             <strong>Validação da entrega por e-mail:</strong>
             <ul>
               {settings.validationErrors.map((error) => (
@@ -240,18 +244,18 @@ const AdminSettingsContactEmail = () => {
             Salvar configurações
           </Button>
         </footer>
-      </section>
+      </UiCard>
 
-      <section className="email-guidance-card">
+      <UiCard as="section" className={uiStyles("email-guidance-card")}>
         <h3>Guia de configuração com Resend</h3>
         <ul>
           <li>Os e-mails de destino devem ser apenas caixas de entrada de administradores. Moradores não são adicionados automaticamente.</li>
           <li>O modo padrão é Apenas no app. Ative No app e por e-mail somente após configurar o domínio remetente no Resend.</li>
           <li>Use E-mail do Remetente para definir a identidade da organização (ex.: faleconosco.chacara@seuze.tech).</li>
           <li>Os envs globais da API (`RESEND_API_KEY` e `RESEND_FROM`) continuam obrigatórios para entrega.</li>
-          <li>Onboarding e redefinição de senha também usam Resend e podem aplicar o remetente da organização quando configurado.</li>
+          <li>Primeiro acesso e redefinição de senha também usam Resend e podem aplicar o remetente da organização quando configurado.</li>
         </ul>
-      </section>
+      </UiCard>
     </div>
   )
 }

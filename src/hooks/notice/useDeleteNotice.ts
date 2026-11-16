@@ -28,7 +28,7 @@ export function useDeleteNotice() {
       logApiResponse(endpoint, response.status, data)
 
       if (!response.ok) {
-        throw new Error(data.message || `Failed to delete notice: ${response.status}`)
+        throw new Error(data.message || `Não foi possível excluir o aviso: ${response.status}`)
       }
 
       setIsLoading(false)

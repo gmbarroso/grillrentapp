@@ -1,17 +1,15 @@
 import { useEffect, useCallback, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useAuth } from "../../context/AuthContext"
 import { NoticeBoard, NoticePageSkeleton } from "../../components"
 import { useAllNotices } from "../../hooks/notice/useAllNotices"
 import { isNoticeUnread, useMarkNoticesAsSeen, useNoticeUnreadState } from "../../hooks/notice/useNoticeReadTracking"
 import { useToast } from "../../context/ToastContext"
 import { authError, sanitizeForLog } from "../../utils/auth-logger"
-import "./Notices.css"
+import { styles as uiStyles } from "./Notices.styles"
 
 const UNREAD_ANIMATION_FADE_MS = 2000
 
 const Notices = () => {
-  const { token } = useAuth()
   const { t } = useTranslation()
   const { showToast } = useToast()
   const hasMarkedSeenRef = useRef(false)
@@ -29,24 +27,19 @@ const Notices = () => {
     changePage,
     changeLimit,
     refreshNotices,
-  } = useAllNotices(token ?? "")
+  } = useAllNotices()
   const { isNoticeReadTrackingEnabled } = useNoticeUnreadState()
   const { markNoticesAsSeen } = useMarkNoticesAsSeen()
 
   const fadeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const handleNoticeDeleted = useCallback(
-    async (noticeId: string) => {
+    async () => {
       await refreshNotices()
       showToast(t("NoticeBoard.DeleteSuccess"), "success")
     },
     [refreshNotices, showToast, t],
   )
-
-  const handleNoticeCreated = useCallback(async () => {
-    await refreshNotices()
-    showToast(t("NoticeForm.CreateSuccess"), "success")
-  }, [refreshNotices, showToast, t])
 
   const handleNoticeUpdated = useCallback(async () => {
     await refreshNotices()
@@ -109,8 +102,8 @@ const Notices = () => {
   }, [isLoading, isNoticeReadTrackingEnabled, markNoticesAsSeen, notices, showToast])
 
   return (
-    <div className="notices-page">
-      <header className="notices-page-header">
+    <div className={uiStyles("notices-page")}>
+      <header className={uiStyles("notices-page-header")}>
         <h1>{t("Notices.Title")}</h1>
         <p>{t("Notices.Subtitle")}</p>
       </header>

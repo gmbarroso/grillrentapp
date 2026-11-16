@@ -1,20 +1,12 @@
-import * as React from "react"
+import { forwardRef, type ComponentProps } from "react"
 import { cn } from "../../lib/utils"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        "tw:h-9 tw:w-full tw:min-w-0 tw:rounded-md tw:border tw:border-input tw:bg-transparent tw:px-3 tw:py-1 tw:text-base tw:shadow-xs tw:transition-[color,box-shadow] tw:outline-none tw:selection:bg-primary tw:selection:text-primary-foreground tw:file:inline-flex tw:file:h-7 tw:file:border-0 tw:file:bg-transparent tw:file:text-sm tw:file:font-medium tw:file:text-foreground tw:placeholder:text-muted-foreground tw:disabled:pointer-events-none tw:disabled:cursor-not-allowed tw:disabled:opacity-50 tw:md:text-sm tw:dark:bg-input/30",
-        "tw:focus-visible:border-ring tw:focus-visible:ring-[3px] tw:focus-visible:ring-ring/50",
-        "tw:aria-invalid:border-destructive tw:aria-invalid:ring-destructive/20 tw:dark:aria-invalid:ring-destructive/40",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-export { Input }
+export const Input = forwardRef<HTMLInputElement, ComponentProps<"input">>(function Input({ className, type, ...props }, ref) {
+  const compact = type === "checkbox" || type === "radio"
+  return <input ref={ref} type={type} data-slot={compact ? type : "input"} className={cn(
+    compact
+      ? "tw:size-4 tw:shrink-0 tw:accent-primary tw:focus-visible:outline-2 tw:focus-visible:outline-ring tw:disabled:opacity-50"
+      : "tw:h-10 tw:w-full tw:min-w-0 tw:rounded-md tw:border tw:border-input tw:bg-card tw:px-3 tw:py-2 tw:text-base tw:text-foreground tw:shadow-xs tw:outline-none tw:transition-[color,box-shadow] tw:placeholder:text-muted-foreground tw:focus-visible:border-ring tw:focus-visible:ring-[3px] tw:focus-visible:ring-ring/50 tw:disabled:cursor-not-allowed tw:disabled:opacity-50 tw:md:text-sm tw:aria-invalid:border-destructive",
+    className
+  )} {...props} />
+})

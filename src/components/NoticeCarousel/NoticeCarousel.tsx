@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { Notice } from "../../types"
-import "./NoticeCarousel.css"
+import { ArrowLeft, ArrowRight } from "lucide-react"
+import { Badge } from "../ui/badge"
+import { Button } from "../ui/button"
+import { Card } from "../ui/card"
+import { cn } from "../../lib/utils"
 
 interface NoticeCarouselProps {
   notices: Notice[]
@@ -52,42 +56,41 @@ export default function NoticeCarousel({ notices, unreadNoticeIds }: NoticeCarou
   }
 
   return (
-    <article className="notice-carousel-card">
-      <header className="notice-carousel-header">
-        <div className="notice-carousel-title-wrap">
-          <h4>{activeNotice.title}</h4>
-          {unreadNoticeIds?.has(activeNotice.id) ? <span className="notice-carousel-novo-chip">Novo</span> : null}
+    <Card className="tw:gap-4 tw:bg-background/50 tw:p-5 tw:shadow-none" role="region" aria-label="Avisos recentes" aria-roledescription="carrossel">
+      <header className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-3">
+        <div className="tw:flex tw:min-w-0 tw:flex-wrap tw:items-center tw:gap-2">
+          <h4 className="tw:break-words tw:text-base tw:font-semibold">{activeNotice.title}</h4>
+          {unreadNoticeIds?.has(activeNotice.id) && <Badge variant="outline" className="tw:border-warning/30 tw:bg-warning/10 tw:text-foreground">Novo</Badge>}
         </div>
-        <time>{shortDateFormatter.format(new Date(activeNotice.createdAt))}</time>
+        <time dateTime={activeNotice.createdAt} className="tw:text-xs tw:text-muted-foreground">{shortDateFormatter.format(new Date(activeNotice.createdAt))}</time>
       </header>
-
-      <p className="notice-carousel-subtitle">{activeNotice.subtitle}</p>
-      <p className="notice-carousel-content">{activeNotice.content}</p>
-
-      {hasManyNotices ? (
-        <footer className="notice-carousel-footer">
-          <div className="notice-carousel-actions">
-            <button type="button" onClick={() => changeNotice(activeIndex - 1)} aria-label={t("NoticeCarousel.PreviousAriaLabel")}>
-              ←
-            </button>
-            <button type="button" onClick={() => changeNotice(activeIndex + 1)} aria-label={t("NoticeCarousel.NextAriaLabel")}>
-              →
-            </button>
+      <div className="tw:min-w-0 tw:space-y-2 tw:break-words tw:text-sm tw:text-muted-foreground">
+        <p className="tw:font-medium">{activeNotice.subtitle}</p>
+        <p className="tw:line-clamp-3 tw:leading-relaxed">{activeNotice.content}</p>
+      </div>
+      {hasManyNotices && (
+        <footer className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:border-border tw:pt-3">
+          <div className="tw:flex tw:gap-2">
+            <Button variant="outline" size="icon-sm" type="button" onClick={() => changeNotice(activeIndex - 1)} aria-label={t("NoticeCarousel.PreviousAriaLabel")}><ArrowLeft aria-hidden="true" /></Button>
+            <Button variant="outline" size="icon-sm" type="button" onClick={() => changeNotice(activeIndex + 1)} aria-label={t("NoticeCarousel.NextAriaLabel")}><ArrowRight aria-hidden="true" /></Button>
           </div>
-
-          <div className="notice-carousel-dots" aria-label={t("NoticeCarousel.SelectorAriaLabel")}>
+          <div className="tw:flex tw:items-center" aria-label={t("NoticeCarousel.SelectorAriaLabel")}>
             {notices.map((notice, index) => (
-              <button
+              <Button
                 key={notice.id}
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className={`notice-carousel-dot ${index === activeIndex ? "active" : ""}`.trim()}
                 onClick={() => setActiveIndex(index)}
                 aria-label={t("NoticeCarousel.GoToNoticeAriaLabel", { index: index + 1 })}
-              />
+                aria-current={index === activeIndex ? "true" : undefined}
+              >
+                <span aria-hidden="true" className={cn("tw:size-2 tw:rounded-full", index === activeIndex ? "tw:bg-primary" : "tw:bg-border")} />
+              </Button>
             ))}
           </div>
         </footer>
-      ) : null}
-    </article>
+      )}
+    </Card>
   )
 }

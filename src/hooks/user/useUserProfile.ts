@@ -51,7 +51,7 @@ export function useUserProfile(token?: string | null) {
           }),
       )
       if (!response) {
-        throw new Error("Failed to fetch user profile")
+        throw new Error("Não foi possível carregar o perfil")
       }
       return response
     } catch (err) {

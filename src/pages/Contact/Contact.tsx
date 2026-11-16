@@ -1,10 +1,13 @@
+import { Input as UiInput } from "../../components/ui/input"
+import { NativeSelect as UiNativeSelect } from "../../components/ui/native-select"
+import { Textarea as UiTextarea } from "../../components/ui/textarea"
 import { useState, type FormEvent } from "react"
 import { Mail, Phone, MapPin, Clock3, Send } from "lucide-react"
 import { useToast } from "../../context/ToastContext"
 import { useCreateContactMessage } from "../../hooks/message/useMessages"
 import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
 import { Button, ImageDropzone, TourPageHint } from "../../components"
-import "./Contact.css"
+import { styles as uiStyles } from "./Contact.styles"
 
 type ContactCategory = "suggestion" | "complaint" | "question"
 const MAX_ATTACHMENTS = 5
@@ -73,7 +76,7 @@ const Contact = () => {
   const contactBusinessHours = organization?.businessHours || "Não informado"
 
   return (
-    <div className="contact-page-v2">
+    <div className={uiStyles("contact-page-v2")}>
       <TourPageHint
         title="Contato"
         description="Use esta página para enviar sugestões, reclamações e dúvidas. A administração recebe a mensagem no faleconosco vinculada ao seu email validado."
@@ -84,24 +87,24 @@ const Contact = () => {
         nextLabel="Próximo"
       />
 
-      <section className="contact-card-v2">
+      <section className={uiStyles("contact-card-v2")}>
         <header>
           <h2>Fale Conosco</h2>
           <p>Entre em contato com a administração do condomínio</p>
         </header>
 
-        <div className="contact-info-list">
-          <article className="contact-info-row">
+        <div className={uiStyles("contact-info-list")}>
+          <article className={uiStyles("contact-info-row")}>
             <span>
               <Mail size={15} />
             </span>
             <div>
-              <strong>Email</strong>
+              <strong>E-mail</strong>
               {organization?.email ? <a href={`mailto:${contactEmail}`}>{contactEmail}</a> : <p>{contactEmail}</p>}
             </div>
           </article>
 
-          <article className="contact-info-row">
+          <article className={uiStyles("contact-info-row")}>
             <span>
               <Phone size={15} />
             </span>
@@ -111,17 +114,17 @@ const Contact = () => {
             </div>
           </article>
 
-          <article className="contact-info-row">
+          <article className={uiStyles("contact-info-row")}>
             <span>
               <MapPin size={15} />
             </span>
             <div>
-              <strong>Endereco</strong>
+              <strong>Endereço</strong>
               <p>{contactAddress}</p>
             </div>
           </article>
 
-          <article className="contact-info-row">
+          <article className={uiStyles("contact-info-row")}>
             <span>
               <Clock3 size={15} />
             </span>
@@ -133,15 +136,15 @@ const Contact = () => {
         </div>
       </section>
 
-      <section className="contact-card-v2">
+      <section className={uiStyles("contact-card-v2")}>
         <header>
           <h2>Enviar Mensagem</h2>
           <p>Envie sugestões, reclamações ou dúvidas diretamente para a administração.</p>
         </header>
 
-        <form className="contact-form-v2" onSubmit={handleSubmit}>
+        <form className={uiStyles("contact-form-v2")} onSubmit={handleSubmit}>
           <label htmlFor="contact-subject">Assunto</label>
-          <input
+          <UiInput
             id="contact-subject"
             type="text"
             placeholder="Descreva brevemente o assunto"
@@ -150,7 +153,7 @@ const Contact = () => {
           />
 
           <label htmlFor="contact-category">Categoria</label>
-          <select
+          <UiNativeSelect
             id="contact-category"
             value={category}
             onChange={(event) => setCategory(event.target.value as ContactCategory)}
@@ -158,10 +161,10 @@ const Contact = () => {
             <option value="suggestion">Sugestão</option>
             <option value="complaint">Reclamação</option>
             <option value="question">Dúvida</option>
-          </select>
+          </UiNativeSelect>
 
           <label htmlFor="contact-message">Mensagem</label>
-          <textarea
+          <UiTextarea
             id="contact-message"
             rows={6}
             placeholder="Escreva sua mensagem aqui..."
@@ -170,10 +173,10 @@ const Contact = () => {
           />
 
           <label>Anexar imagens (opcional)</label>
-          <p className="contact-attachment-hint">
+          <p className={uiStyles("contact-attachment-hint")}>
             Você pode adicionar até {MAX_ATTACHMENTS} imagens, com no máximo {ATTACHMENT_MAX_FILE_SIZE_MB}MB cada.
           </p>
-          <div className="contact-attachments-grid">
+          <div className={uiStyles("contact-attachments-grid")}>
             {attachments.map((attachment, index) => (
               <ImageDropzone
                 key={`contact-attachment-${index}`}

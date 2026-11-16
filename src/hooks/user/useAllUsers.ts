@@ -45,7 +45,7 @@ export function useAllUsers(options?: UseAllUsersOptions) {
       try {
         const response = await authenticatedFetch(targetUrl)
         if (!response.ok) {
-          throw new Error(`Failed to load users: ${response.status}`)
+          throw new Error(`Não foi possível carregar os moradores: ${response.status}`)
         }
 
         const payload = (await response.json()) as UsersListResponse

@@ -1,6 +1,8 @@
+import { Button as UiButton } from "../ui/button"
+import { Input as UiInput } from "../ui/input"
 import { useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react"
 import { ImageUp, Trash2 } from "lucide-react"
-import "./ImageDropzone.css"
+import { styles as uiStyles } from "./ImageDropzone.styles"
 
 interface ImageDropzoneProps {
   imageUrl?: string | null
@@ -94,9 +96,9 @@ export default function ImageDropzone({
   }
 
   return (
-    <div className={`image-dropzone-wrap ${className}`.trim()}>
+    <div className={uiStyles(`image-dropzone-wrap ${className}`.trim())}>
       <div
-        className={`image-dropzone ${isDragActive ? "drag-active" : ""} ${disabled ? "disabled" : ""}`.trim()}
+        className={uiStyles(`image-dropzone ${isDragActive ? "drag-active" : ""} ${disabled ? "disabled" : ""}`.trim())}
         onDragEnter={(event) => {
           event.preventDefault()
           if (!disabled) setIsDragActive(true)
@@ -114,22 +116,22 @@ export default function ImageDropzone({
         onDrop={handleDrop}
         role="presentation"
       >
-        {imageUrl ? <img src={imageUrl} alt="Logotipo do condomínio" /> : <span>{emptyLabel}</span>}
+        {imageUrl ? <img src={imageUrl} alt="Imagem selecionada" /> : <span>{emptyLabel}</span>}
       </div>
 
-      <div className="image-dropzone-actions">
-        <button type="button" onClick={openFileDialog} disabled={disabled}>
+      <div className={uiStyles("image-dropzone-actions")}>
+        <UiButton variant="ghost" type="button" onClick={openFileDialog} aria-label="Selecionar imagem" disabled={disabled}>
           <ImageUp size={14} />
-        </button>
-        <button type="button" className="danger" onClick={onImageRemove} disabled={disabled || !imageUrl}>
+        </UiButton>
+        <UiButton variant="ghost" type="button" className={uiStyles("danger")} onClick={onImageRemove} aria-label="Remover imagem" disabled={disabled || !imageUrl}>
           <Trash2 size={14} />
-        </button>
+        </UiButton>
         {helperText ? <small>{helperText}</small> : null}
       </div>
 
-      <input
+      <UiInput
         ref={inputRef}
-        className="image-dropzone-input"
+        className={uiStyles("image-dropzone-input")}
         type="file"
         accept={DEFAULT_ACCEPT}
         onChange={handleFileInputChange}

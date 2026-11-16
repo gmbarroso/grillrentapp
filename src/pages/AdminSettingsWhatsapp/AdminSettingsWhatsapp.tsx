@@ -1,3 +1,7 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Switch } from "../../components/ui/switch"
+import { getWhatsappHealth } from "../../utils/whatsapp-health"
+import { Button as UiButton } from "../../components/ui/button"
 import { AlertTriangle, Check, Loader2, MessageCircleMore, RefreshCcw, Undo2, Users } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useEffect, useMemo, useState } from "react"
@@ -6,7 +10,7 @@ import { useToast } from "../../context/ToastContext"
 import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
 import { fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
 import { FALLBACK_QR_SECONDS, parseOnboardingState, parseQrSeconds, resolveSettingsStage, type OnboardingSnapshot, type OnboardingStage } from "./onboardingState"
-import "./AdminSettingsWhatsapp.css"
+import { styles as uiStyles } from "./AdminSettingsWhatsapp.styles"
 
 interface WhatsappSettingsView {
   provider: string
@@ -101,6 +105,7 @@ const AdminSettingsWhatsapp = () => {
       }
 
       const payload = (await response.json()) as GroupOption[]
+      if (!Array.isArray(payload)) throw new Error("Lista de grupos inválida")
       setGroups(payload)
       return payload
     } finally {
@@ -127,7 +132,7 @@ const AdminSettingsWhatsapp = () => {
         let loadedGroups: GroupOption[] = []
         try {
           loadedGroups = await fetchGroups()
-          setGroupSyncState("idle")
+          setGroupSyncState(getWhatsappHealth(payload, loadedGroups) === "warning" ? "warning" : "idle")
         } catch (groupsError) {
           console.error(handleApiError(groupsError, "/whatsapp/settings/groups"))
           showToast("Canal conectado, mas não foi possível sincronizar os grupos agora.", "error")
@@ -258,7 +263,7 @@ const AdminSettingsWhatsapp = () => {
         body: JSON.stringify({}),
       })
       if (!response.ok) {
-        throw new Error(`Falha ao iniciar onboarding (${response.status})`)
+        throw new Error(`Falha ao iniciar a configuração (${response.status})`)
       }
       const payload = (await response.json()) as OnboardingSnapshot
 
@@ -414,49 +419,49 @@ const AdminSettingsWhatsapp = () => {
   const isInitialLoading = isLoading && !hasLoadedOnce && stage === "bootstrapping"
 
   return (
-    <div className="admin-whatsapp-page">
-      <Link to="/admin/settings" className="settings-back-link">
+    <div className={uiStyles("admin-whatsapp-page")}>
+      <Link to="/admin/settings" className={uiStyles("settings-back-link")}>
         <Undo2 size={14} />
         Configurações
       </Link>
 
-      <header className="admin-page-heading">
+      <header className={uiStyles("admin-page-heading")}>
         <h2>Integração WhatsApp</h2>
         <p>Conecte um grupo do WhatsApp para enviar avisos diretamente aos moradores.</p>
       </header>
 
-      <section className="wa-flow-card">
+      <UiCard as="section" className={uiStyles("wa-flow-card")}>
         {isInitialLoading ? (
-          <div className="wa-center-state">
-            <span className="wa-loading-icon"><Loader2 size={26} /></span>
+          <div className={uiStyles("wa-center-state")}>
+            <span className={uiStyles("wa-loading-icon")}><Loader2 size={26} /></span>
             <h3>Carregando integração...</h3>
-            <p className="wa-muted">Isso pode levar alguns segundos enquanto buscamos os grupos.</p>
+            <p className={uiStyles("wa-muted")}>Isso pode levar alguns segundos enquanto buscamos os grupos.</p>
           </div>
         ) : null}
 
         {!isInitialLoading && (stage === "idle" || stage === "failed") && (
           <>
-            <div className="wa-empty-icon-wrap">
-              <span className="wa-empty-icon"><MessageCircleMore size={30} /></span>
+            <div className={uiStyles("wa-empty-icon-wrap")}>
+              <span className={uiStyles("wa-empty-icon")}><MessageCircleMore size={30} /></span>
             </div>
             <h3>Nenhum canal conectado</h3>
-            <p className="wa-muted">Conecte um grupo do WhatsApp para enviar avisos automaticamente aos moradores do condomínio.</p>
+            <p className={uiStyles("wa-muted")}>Conecte um grupo do WhatsApp para enviar avisos automaticamente aos moradores do condomínio.</p>
 
-            <div className="wa-steps-box" role="list" aria-label="Passos para conectar WhatsApp">
+            <div className={uiStyles("wa-steps-box")} role="list" aria-label="Passos para conectar WhatsApp">
               <p><span>1</span> Clique em Conectar WhatsApp</p>
               <p><span>2</span> Escaneie o QR code com seu celular</p>
               <p><span>3</span> Selecione o grupo dos moradores</p>
               <p><span>4</span> Pronto! Comece a enviar avisos</p>
             </div>
 
-            {stageError ? <p className="wa-error-inline">{stageError}</p> : null}
+            {stageError ? <p className={uiStyles("wa-error-inline")}>{stageError}</p> : null}
 
             <Button variant="primary" onClick={beginOnboarding} isLoading={isStarting} loadingText="Preparando conexão..." fullWidth>
               Conectar WhatsApp
             </Button>
 
             {organization?.slug ? (
-              <p className="wa-helper-text">
+              <p className={uiStyles("wa-helper-text")}>
                 Instância gerada automaticamente a partir do slug da organização: <strong>{organization.slug}</strong>
               </p>
             ) : null}
@@ -464,30 +469,30 @@ const AdminSettingsWhatsapp = () => {
         )}
 
         {!isInitialLoading && (stage === "creating_instance" || stage === "connecting") && (
-          <div className="wa-center-state">
-            <span className="wa-loading-icon"><Loader2 size={26} /></span>
+          <div className={uiStyles("wa-center-state")}>
+            <span className={uiStyles("wa-loading-icon")}><Loader2 size={26} /></span>
             <h3>{stage === "creating_instance" ? "Preparando conexão..." : "Conectando WhatsApp..."}</h3>
-            <p className="wa-muted">Estamos preparando sua instância e aguardando o estado da conexão.</p>
+            <p className={uiStyles("wa-muted")}>Estamos preparando sua instância e aguardando o estado da conexão.</p>
           </div>
         )}
 
         {!isInitialLoading && stage === "qr_ready" && (
           <>
-            <div className="wa-center-state">
+            <div className={uiStyles("wa-center-state")}>
               <h3>Escaneie o QR Code</h3>
-              <p className="wa-muted">Abra o WhatsApp &gt; Dispositivos conectados &gt; Conectar dispositivo</p>
+              <p className={uiStyles("wa-muted")}>Abra o WhatsApp &gt; Dispositivos conectados &gt; Conectar dispositivo</p>
             </div>
 
-            <div className="wa-qr-wrap">
-              {qrCodeDataUrl ? <img src={qrCodeDataUrl} alt="QR Code para conectar WhatsApp" /> : <div className="wa-qr-placeholder">QR</div>}
+            <div className={uiStyles("wa-qr-wrap")}>
+              {qrCodeDataUrl ? <img src={qrCodeDataUrl} alt="QR Code para conectar WhatsApp" /> : <div className={uiStyles("wa-qr-placeholder")}>QR</div>}
             </div>
 
-            <p className="wa-qr-status">
-              <span className="wa-dot" />
+            <p className={uiStyles("wa-qr-status")}>
+              <span className={uiStyles("wa-dot")} />
               Aguardando leitura... expira em <strong>{qrSecondsLeft}s</strong>
             </p>
 
-            <div className="wa-qr-actions">
+            <div className={uiStyles("wa-qr-actions")}>
               <Button variant="secondary" onClick={refreshQr} isLoading={isRefreshingQr} loadingText="Atualizando QR..." fullWidth>
                 <RefreshCcw size={14} />
                 Atualizar QR
@@ -497,7 +502,7 @@ const AdminSettingsWhatsapp = () => {
             <Button
               type="button"
               variant="link"
-              className="wa-link-button"
+              className={uiStyles("wa-link-button")}
               onClick={() => {
                 setStage("idle")
                 setStageError(null)
@@ -506,25 +511,25 @@ const AdminSettingsWhatsapp = () => {
               Cancelar
             </Button>
 
-            {stageError ? <p className="wa-error-inline">{stageError}</p> : null}
+            {stageError ? <p className={uiStyles("wa-error-inline")}>{stageError}</p> : null}
           </>
         )}
 
         {!isInitialLoading && stage === "group_selection" && (
           <>
-            <div className="wa-connected-title">
+            <div className={uiStyles("wa-connected-title")}>
               <span><Check size={14} /></span>
               <div>
                 <h3>WhatsApp conectado!</h3>
-                <p className="wa-muted">Agora selecione o(s) grupo(s) que receberão os avisos do condomínio.</p>
+                <p className={uiStyles("wa-muted")}>Agora selecione o(s) grupo(s) que receberão os avisos do condomínio.</p>
               </div>
             </div>
 
             {isSyncingGroups ? (
-              <div className="wa-loading-row"><Loader2 size={16} /> Carregando grupos...</div>
+              <div className={uiStyles("wa-loading-row")}><Loader2 size={16} /> Carregando grupos...</div>
             ) : groups.length === 0 ? (
               <>
-                <div className="wa-empty-groups">
+                <div className={uiStyles("wa-empty-groups")}>
                   <AlertTriangle size={14} />
                   Nenhum grupo encontrado. Verifique se o WhatsApp está conectado e tente novamente.
                 </div>
@@ -534,25 +539,25 @@ const AdminSettingsWhatsapp = () => {
                 </Button>
               </>
             ) : (
-              <div className="wa-group-list" role="radiogroup" aria-label="Selecionar grupo de avisos">
+              <div className={uiStyles("wa-group-list")} role="radiogroup" aria-label="Selecionar grupo de avisos">
                 {groups.map((group) => {
                   const isSelected = selectedGroupJid === group.groupJid
                   return (
-                    <button
+                    <UiButton variant="ghost"
                       key={group.groupJid}
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      className={`wa-group-option ${isSelected ? "selected" : ""}`.trim()}
+                      className={uiStyles(`wa-group-option ${isSelected ? "selected" : ""}`.trim())}
                       onClick={() => setSelectedGroupJid(group.groupJid)}
                     >
-                      <span className="wa-group-icon"><Users size={17} /></span>
-                      <span className="wa-group-meta">
+                      <span className={uiStyles("wa-group-icon")}><Users size={17} /></span>
+                      <span className={uiStyles("wa-group-meta")}>
                         <strong>{group.groupName}</strong>
                         <small>{group.participantsCount ? `${group.participantsCount} membros` : "Grupo"}</small>
                       </span>
-                      <span className={`wa-radio ${isSelected ? "checked" : ""}`.trim()} aria-hidden="true" />
-                    </button>
+                      <span className={uiStyles(`wa-radio ${isSelected ? "checked" : ""}`.trim())} aria-hidden="true" />
+                    </UiButton>
                   )
                 })}
               </div>
@@ -569,7 +574,7 @@ const AdminSettingsWhatsapp = () => {
               Confirmar{selectedGroupJid ? " (1 grupo)" : ""}
             </Button>
 
-            <Button type="button" variant="link" className="wa-link-button" onClick={() => void loadSettings()}>
+            <Button type="button" variant="link" className={uiStyles("wa-link-button")} onClick={() => void loadSettings()}>
               Cancelar
             </Button>
           </>
@@ -577,75 +582,72 @@ const AdminSettingsWhatsapp = () => {
 
         {!isInitialLoading && stage === "active" && (
           <>
-            <article className="wa-status-card">
-              <div className="wa-status-head">
-                <span className="wa-group-icon"><MessageCircleMore size={18} /></span>
+            <UiCard as="article" className={uiStyles("wa-status-card")}>
+              <div className={uiStyles("wa-status-head")}>
+                <span className={uiStyles("wa-group-icon")}><MessageCircleMore size={18} /></span>
                 <div>
-                  <strong>Canal conectado</strong>
+                  <strong>{groupSyncState === "warning" ? "Integração precisa de atenção" : "Canal conectado"}</strong>
                   <small>{settings.noticeGroupJid ? "1 grupo selecionado" : "0 grupos selecionados"}</small>
                 </div>
-                <span className={statusBadgeClass}>
+                <span className={uiStyles(statusBadgeClass)}>
                   {groupSyncState === "syncing" ? <Loader2 size={12} /> : null}
                   {statusBadgeLabel}
                 </span>
               </div>
-            </article>
+            </UiCard>
 
-            <article className="wa-block-card">
+            <UiCard as="article" className={uiStyles("wa-block-card")}>
               <header>
                 <Users size={15} />
                 <strong>Grupos configurados</strong>
               </header>
               {activeGroup ? (
-                <div className="wa-group-active-row">
-                  <span className="wa-group-icon"><Users size={16} /></span>
+                <div className={uiStyles("wa-group-active-row")}>
+                  <span className={uiStyles("wa-group-icon")}><Users size={16} /></span>
                   <strong>{activeGroup.groupName}</strong>
                   <small>{activeGroup.participantsCount ? `${activeGroup.participantsCount} membros` : "Grupo principal"}</small>
                 </div>
               ) : persistedGroupName ? (
-                <div className="wa-group-active-row">
-                  <span className="wa-group-icon"><Users size={16} /></span>
+                <div className={uiStyles("wa-group-active-row")}>
+                  <span className={uiStyles("wa-group-icon")}><Users size={16} /></span>
                   <strong>{persistedGroupName}</strong>
                   <small>Grupo principal (persistido)</small>
                 </div>
               ) : (
-                <p className="wa-muted">Nenhum grupo configurado para avisos.</p>
+                <p className={uiStyles("wa-muted")}>Nenhum grupo configurado para avisos.</p>
               )}
-            </article>
+            </UiCard>
 
-            <article className="wa-block-card">
+            <UiCard as="article" className={uiStyles("wa-block-card")}>
               <header>
                 <MessageCircleMore size={15} />
                 <strong>Envio Automático</strong>
               </header>
-              <div className="wa-switch-row">
-                <p className="wa-muted">App + WhatsApp</p>
-                <button
-                  type="button"
-                  className={`switch ${settings.autoSendNotices ? "on" : ""}`.trim()}
-                  onClick={toggleAutoSend}
+              <div className={uiStyles("wa-switch-row")}>
+                <p className={uiStyles("wa-muted")}>App + WhatsApp</p>
+                <Switch
+                  checked={settings.autoSendNotices}
+                  onChange={() => void toggleAutoSend()}
                   disabled={isTogglingAutoSend}
-                  aria-label="Alternar envio automático"
-                >
-                  <span></span>
-                </button>
+                  aria-label="Envio automático pelo WhatsApp"
+                />
               </div>
-            </article>
+            </UiCard>
 
-            <hr className="wa-separator" />
+            <hr className={uiStyles("wa-separator")} />
 
             {!showDisconnectConfirm ? (
-              <Button type="button" variant="link" className="wa-danger-link" onClick={() => setShowDisconnectConfirm(true)}>
+              <Button type="button" variant="link" className={uiStyles("wa-danger-link")} onClick={() => setShowDisconnectConfirm(true)}>
                 Desconectar WhatsApp
               </Button>
             ) : (
-              <div className="wa-disconnect-confirm">
+              <div className={uiStyles("wa-disconnect-confirm")}>
                 <h4>
                   <AlertTriangle size={15} />
                   Tem certeza que deseja desconectar?
                 </h4>
                 <p>Os moradores deixarão de receber avisos via WhatsApp até uma nova conexão ser estabelecida.</p>
-                <div className="wa-confirm-actions">
+                <div className={uiStyles("wa-confirm-actions")}>
                   <Button variant="secondary" onClick={() => setShowDisconnectConfirm(false)}>
                     Cancelar
                   </Button>
@@ -656,13 +658,18 @@ const AdminSettingsWhatsapp = () => {
               </div>
             )}
 
-            {stageError ? <p className="wa-error-inline">{stageError}</p> : null}
+            {stageError ? <p className={uiStyles("wa-error-inline")}>{stageError}</p> : null}
             {groupSyncState === "warning" ? (
-              <p className="wa-warning-inline">Os grupos podem estar desatualizados. Tente novamente em instantes.</p>
+              <div className="tw:space-y-2 tw:text-center" role="status">
+                <p className={uiStyles("wa-warning-inline")}>Não foi possível validar o grupo configurado. Os grupos podem estar desatualizados.</p>
+                <Button variant="secondary" onClick={() => void loadSettings()} disabled={isLoading}>
+                  {isLoading ? "Verificando…" : "Tentar novamente"}
+                </Button>
+              </div>
             ) : null}
           </>
         )}
-      </section>
+      </UiCard>
     </div>
   )
 }

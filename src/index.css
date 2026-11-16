@@ -13,8 +13,8 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: var(--color-background);
-  color: var(--color-text);
+  background-color: var(--surface-base);
+  color: var(--text-primary);
 }
 
 code {

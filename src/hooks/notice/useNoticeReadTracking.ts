@@ -45,7 +45,7 @@ export function useNoticeUnreadState() {
       try {
         const response = await authenticatedFetch(url)
         if (!response.ok) {
-          throw new Error(`Failed to fetch unread notice count: ${response.status}`)
+          throw new Error(`Não foi possível carregar a contagem de avisos não lidos: ${response.status}`)
         }
         const data = (await response.json()) as NoticeUnreadStateResponse
         logApiResponse(url, response.status, data)
@@ -98,7 +98,7 @@ export function useMarkNoticesAsSeen() {
         headers: { "Content-Type": "application/json" },
       })
       if (!response.ok) {
-        throw new Error(`Failed to mark notices as seen: ${response.status}`)
+        throw new Error(`Não foi possível marcar os avisos como lidos: ${response.status}`)
       }
 
       const data = (await response.json()) as MarkSeenResponse

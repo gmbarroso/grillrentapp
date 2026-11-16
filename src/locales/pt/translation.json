@@ -112,6 +112,11 @@
     "BookedOnBehalf": "Reservado para o apartamento {{apartment}}",
     "TablesAndChairsIncluded": "Esta reserva inclui mesas e cadeiras"
   },
+  "Calendar": {
+    "Available": "Disponível",
+    "Reserved": "Reservado",
+    "ReservedDaysMessage": "Os dias destacados já estão reservados."
+  },
   "Resource": {
     "daily": "Dia inteiro",
     "hourly": "Por hora"
@@ -171,7 +176,7 @@
       },
       {
         "title": "5. ASSINATURA",
-        "content": ""
+        "content": "5.1. Declaro estar ciente e de acordo com todas as cláusulas deste termo."
       }
     ],
     "DatePrefix": "Rio de Janeiro,",

@@ -1,3 +1,9 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Input as UiInput } from "../../components/ui/input"
+import { Table as UiTable, TableHeader as UiTableHeader, TableRow as UiTableRow, TableHead as UiTableHead, TableBody as UiTableBody, TableCell as UiTableCell } from "../../components/ui/table"
+import { Badge as UiBadge } from "../../components/ui/badge"
+import { Button as UiButton } from "../../components/ui/button"
+import { NativeSelect as UiNativeSelect } from "../../components/ui/native-select"
 import { useEffect, useMemo, useState } from "react"
 import { Eye, EyeOff, Pencil, Search, Trash2, UserRoundPlus } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
@@ -10,7 +16,7 @@ import { useRegisterUser } from "../../hooks/user/useRegisterUser"
 import { readStoredOrganizationSlug } from "../../utils/organization-session"
 import { meetsPasswordPolicy, PASSWORD_POLICY_MESSAGE } from "../../utils/passwordPolicy"
 import type { User } from "../../types"
-import "./AdminResidents.css"
+import { styles as uiStyles } from "./AdminResidents.styles"
 
 interface ResidentRow {
   id: string
@@ -194,7 +200,7 @@ const AdminResidents = () => {
         role: "resident",
       })
       await refreshUsers()
-      showToast("Morador criado com sucesso. Compartilhe a senha temporária para o onboarding.", "success")
+      showToast("Morador criado com sucesso. Compartilhe a senha temporária para o primeiro acesso.", "success")
       closeCreateModal()
     } catch (error) {
       console.error("Error creating resident:", error)
@@ -205,8 +211,8 @@ const AdminResidents = () => {
   if (isLoading) return <AdminTablePageSkeleton />
 
   return (
-    <div className="admin-residents-page">
-      <header className="admin-page-heading with-action">
+    <div className={uiStyles("admin-residents-page")}>
+      <header className={uiStyles("admin-page-heading with-action")}>
         <div>
           <h2>Moradores</h2>
           <p>{total} moradores {query.trim() ? "encontrados" : "cadastrados"}</p>
@@ -218,72 +224,72 @@ const AdminResidents = () => {
         </Button>
       </header>
 
-      <section className="admin-filter-card">
-        <label className="admin-search-input">
+      <UiCard as="section" className={uiStyles("admin-filter-card")}>
+        <label className={uiStyles("admin-search-input")}>
           <Search size={15} />
-          <input
+          <UiInput
             type="text"
             placeholder="Buscar por nome, e-mail ou apartamento..."
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-      </section>
+      </UiCard>
 
-      <section className="admin-table-card">
+      <UiCard as="section" className={uiStyles("admin-table-card")}>
         {query.trim() ? (
           <header>
             <h3>{total} moradores encontrados</h3>
           </header>
         ) : null}
 
-        <div className="admin-table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Morador</th>
-                <th>E-mail</th>
-                <th>Apartamento</th>
-                <th>Perfil</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className={uiStyles("admin-table-scroll")}>
+          <UiTable>
+            <UiTableHeader>
+              <UiTableRow>
+                <UiTableHead>Morador</UiTableHead>
+                <UiTableHead>E-mail</UiTableHead>
+                <UiTableHead>Apartamento</UiTableHead>
+                <UiTableHead>Perfil</UiTableHead>
+                <UiTableHead>Ações</UiTableHead>
+              </UiTableRow>
+            </UiTableHeader>
+            <UiTableBody>
               {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <div className="resident-name-cell">
-                      <span className="resident-avatar">{row.initials}</span>
+                <UiTableRow key={row.id}>
+                  <UiTableCell>
+                    <div className={uiStyles("resident-name-cell")}>
+                      <span className={uiStyles("resident-avatar")}>{row.initials}</span>
                       <span>{row.name}</span>
                     </div>
-                  </td>
-                  <td>{row.email || "-"}</td>
-                  <td>{row.apartmentLabel}</td>
-                  <td>
-                    <span className={`role-pill ${row.role === "Administrador" ? "admin" : "resident"}`}>{row.role}</span>
-                  </td>
-                  <td>
-                    <div className="resident-actions">
-                      <button type="button" className="table-icon-button" aria-label="Editar morador" onClick={() => openEditModal(row)}>
+                  </UiTableCell>
+                  <UiTableCell>{row.email || "-"}</UiTableCell>
+                  <UiTableCell>{row.apartmentLabel}</UiTableCell>
+                  <UiTableCell>
+                    <UiBadge variant="outline" className={uiStyles(`role-pill ${row.role === "Administrador" ? "admin" : "resident"}`)}>{row.role}</UiBadge>
+                  </UiTableCell>
+                  <UiTableCell>
+                    <div className={uiStyles("resident-actions")}>
+                      <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("table-icon-button")} aria-label="Editar morador" onClick={() => openEditModal(row)}>
                         <Pencil size={14} />
-                      </button>
-                      <button type="button" className="table-icon-button danger" aria-label="Excluir morador" onClick={() => setDeletingResident(row)}>
+                      </UiButton>
+                      <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("table-icon-button danger")} aria-label="Excluir morador" onClick={() => setDeletingResident(row)}>
                         <Trash2 size={14} />
-                      </button>
+                      </UiButton>
                     </div>
-                  </td>
-                </tr>
+                  </UiTableCell>
+                </UiTableRow>
               ))}
               {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={5}>Nenhum morador encontrado.</td>
-                </tr>
+                <UiTableRow>
+                  <UiTableCell colSpan={5}>Nenhum morador encontrado.</UiTableCell>
+                </UiTableRow>
               ) : null}
-            </tbody>
-          </table>
+            </UiTableBody>
+          </UiTable>
         </div>
 
-      </section>
+      </UiCard>
 
       {total > 0 ? (
         <PaginationControls
@@ -293,18 +299,18 @@ const AdminResidents = () => {
           currentLimit={limit}
           onChangePage={setPage}
           onChangeLimit={setLimit}
-          className="admin-residents-pagination pagination-separated"
+          className={uiStyles("admin-residents-pagination pagination-separated")}
         />
       ) : null}
 
       <Modal isOpen={isCreateModalOpen} onClose={closeCreateModal}>
-        <div className="resident-modal">
+        <div className={uiStyles("resident-modal")}>
           <h3>Novo morador</h3>
-          <p>Crie um morador com senha temporária para onboarding.</p>
+          <p>Crie um morador com senha temporária para o primeiro acesso.</p>
 
           <label>
             Código do condomínio
-            <input
+            <UiInput
               type="text"
               value={createOrganizationSlug}
               onChange={(event) => setCreateOrganizationSlug(event.target.value)}
@@ -314,7 +320,7 @@ const AdminResidents = () => {
 
           <label>
             Nome
-            <input type="text" value={createName} onChange={(event) => setCreateName(event.target.value)} maxLength={50} />
+            <UiInput type="text" value={createName} onChange={(event) => setCreateName(event.target.value)} maxLength={50} />
           </label>
 
           {/* <label>
@@ -322,18 +328,18 @@ const AdminResidents = () => {
             <input type="email" value={createEmail} onChange={(event) => setCreateEmail(event.target.value)} maxLength={100} />
           </label> */}
 
-          <div className="resident-modal-grid">
+          <div className={uiStyles("resident-modal-grid")}>
             <label>
               Apartamento
-              <input type="text" value={createApartment} onChange={(event) => setCreateApartment(event.target.value)} maxLength={20} />
+              <UiInput type="text" value={createApartment} onChange={(event) => setCreateApartment(event.target.value)} maxLength={20} />
             </label>
 
             <label>
               Bloco
-              <select value={createBlock} onChange={(event) => setCreateBlock(Number(event.target.value))}>
+              <UiNativeSelect value={createBlock} onChange={(event) => setCreateBlock(Number(event.target.value))}>
                 <option value={1}>1</option>
                 <option value={2}>2</option>
-              </select>
+              </UiNativeSelect>
             </label>
           </div>
 
@@ -342,21 +348,21 @@ const AdminResidents = () => {
             <small>
               {PASSWORD_POLICY_MESSAGE} O morador deverá trocar essa senha no primeiro login.
             </small>
-            <div className="resident-password-wrap">
-              <input
+            <div className={uiStyles("resident-password-wrap")}>
+              <UiInput
                 type={showCreatePassword ? "text" : "password"}
                 value={createPassword}
                 onChange={(event) => setCreatePassword(event.target.value)}
                 minLength={8}
                 maxLength={100}
               />
-              <button type="button" className="resident-password-toggle" onClick={() => setShowCreatePassword((value) => !value)}>
+              <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("resident-password-toggle")} onClick={() => setShowCreatePassword((value) => !value)}>
                 {showCreatePassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              </UiButton>
             </div>
           </label>
 
-          <div className="resident-modal-actions">
+          <div className={uiStyles("resident-modal-actions")}>
             <Button variant="secondary" onClick={closeCreateModal}>
               Cancelar
             </Button>
@@ -374,35 +380,35 @@ const AdminResidents = () => {
       </Modal>
 
       <Modal isOpen={Boolean(editingResident)} onClose={closeEditModal}>
-        <div className="resident-modal">
+        <div className={uiStyles("resident-modal")}>
           <h3>Editar morador</h3>
 
           <label>
             Nome
-            <input type="text" value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={50} />
+            <UiInput type="text" value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={50} />
           </label>
 
           <label>
             E-mail
-            <input type="email" value={editEmail} onChange={(event) => setEditEmail(event.target.value)} maxLength={100} />
+            <UiInput type="email" value={editEmail} onChange={(event) => setEditEmail(event.target.value)} maxLength={100} />
           </label>
 
-          <div className="resident-modal-grid">
+          <div className={uiStyles("resident-modal-grid")}>
             <label>
               Apartamento
-              <input type="text" value={editApartment} onChange={(event) => setEditApartment(event.target.value)} maxLength={20} />
+              <UiInput type="text" value={editApartment} onChange={(event) => setEditApartment(event.target.value)} maxLength={20} />
             </label>
 
             <label>
               Bloco
-              <select value={editBlock} onChange={(event) => setEditBlock(Number(event.target.value))}>
+              <UiNativeSelect value={editBlock} onChange={(event) => setEditBlock(Number(event.target.value))}>
                 <option value={1}>1</option>
                 <option value={2}>2</option>
-              </select>
+              </UiNativeSelect>
             </label>
           </div>
 
-          <div className="resident-modal-actions">
+          <div className={uiStyles("resident-modal-actions")}>
             <Button variant="secondary" onClick={closeEditModal}>
               Cancelar
             </Button>
@@ -420,14 +426,14 @@ const AdminResidents = () => {
       </Modal>
 
       <Modal isOpen={Boolean(deletingResident)} onClose={() => setDeletingResident(null)}>
-        <div className="resident-modal resident-delete-modal">
+        <div className={uiStyles("resident-modal resident-delete-modal")}>
           <h3>Remover morador</h3>
           <p>
             Tem certeza que deseja remover{" "}
             <strong>{deletingResident?.name}</strong>?
           </p>
 
-          <div className="resident-modal-actions">
+          <div className={uiStyles("resident-modal-actions")}>
             <Button variant="secondary" onClick={() => setDeletingResident(null)}>
               Cancelar
             </Button>

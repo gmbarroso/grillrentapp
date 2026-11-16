@@ -30,7 +30,7 @@ export function useUpdateNotice() {
         logApiResponse(endpoint, response.status, data)
 
         if (!response.ok) {
-          throw new Error(data.message || `Failed to update notice: ${response.status}`)
+          throw new Error(data.message || `Não foi possível atualizar o aviso: ${response.status}`)
         }
 
         setIsLoading(false)

@@ -56,7 +56,7 @@ export function useRegisterUser() {
 
       const result = await response.json() as RegisterResponse & { message?: string }
       if (!response.ok) {
-        const message = result.message || "Registration failed"
+        const message = result.message || "Não foi possível concluir o cadastro"
         const registerError = new Error(message) as RegisterApiError
         registerError.status = response.status
         registerError.code = resolveRegisterErrorCode(response.status, message)

@@ -22,7 +22,7 @@ export function useNoticeConstraints() {
       try {
         const response = await authenticatedFetch(url)
         if (!response.ok) {
-          throw new Error(`Failed to load notice constraints: ${response.status}`)
+          throw new Error(`Não foi possível carregar os limites dos avisos: ${response.status}`)
         }
         const data = (await response.json()) as NoticeConstraintsResponse
         logApiResponse(url, response.status, data)

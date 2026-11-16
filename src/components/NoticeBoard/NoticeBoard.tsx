@@ -1,5 +1,8 @@
 "use client"
 
+import { Badge as UiBadge } from "../ui/badge"
+import { Button as UiButton } from "../ui/button"
+
 import type React from "react"
 import { useState, useCallback } from "react"
 import { useTranslation } from "react-i18next"
@@ -9,7 +12,7 @@ import { Modal, Button, PaginationControls } from "../"
 import { useToast } from "../../context/ToastContext"
 import { Trash2, Edit, Bell, MessageCircle } from "lucide-react"
 import EditNoticeForm from "../NoticeForm/EditNoticeForm"
-import "./NoticeBoard.css"
+import { styles as uiStyles } from "./NoticeBoard.styles"
 import type { Notice } from "../../types"
 import { useLoading } from "../../context/LoadingContext"
 
@@ -116,74 +119,74 @@ const NoticeBoard: React.FC<NoticeBoardProps> = ({
   }
 
   return (
-    <div className="notice-board">
+    <div className={uiStyles("notice-board")}>
       {notices.length === 0 ? (
-        <div className="no-notices-message">{t("NoticeBoard.NoNotices")}</div>
+        <div className={uiStyles("no-notices-message")}>{t("NoticeBoard.NoNotices")}</div>
       ) : (
         <>
-          <div className="notices-container">
+          <div className={uiStyles("notices-container")}>
             {notices.map((notice) => (
-              <div key={notice.id} className="notice-item">
-                <div className="notice-header">
-                  <div className="notice-heading">
-                    <div className="notice-icon-box">
+              <div key={notice.id} className={uiStyles("notice-item")}>
+                <div className={uiStyles("notice-header")}>
+                  <div className={uiStyles("notice-heading")}>
+                    <div className={uiStyles("notice-icon-box")}>
                       <Bell size={15} />
                     </div>
-                    <div className="notice-title-wrap">
-                      <div className="notice-title-line">
-                        <h4 className="notice-title">{notice.title}</h4>
+                    <div className={uiStyles("notice-title-wrap")}>
+                      <div className={uiStyles("notice-title-line")}>
+                        <h4 className={uiStyles("notice-title")}>{notice.title}</h4>
                         {unreadNoticeIds?.has(notice.id) ? (
-                          <span className={`notice-new-chip ${shouldFadeUnreadBadges ? "fade-out" : ""}`.trim()}>
+                          <UiBadge variant="outline" className={uiStyles(`notice-new-chip ${shouldFadeUnreadBadges ? "fade-out" : ""}`.trim())}>
                             Novo
-                          </span>
+                          </UiBadge>
                         ) : null}
                       </div>
-                      <div className="notice-subtitle">{notice.subtitle || "Comunicado oficial"}</div>
+                      <div className={uiStyles("notice-subtitle")}>{notice.subtitle || "Comunicado oficial"}</div>
                     </div>
                   </div>
 
-                  <div className="notice-header-right">
+                  <div className={uiStyles("notice-header-right")}>
                     {notice.sendViaWhatsapp || /whats/i.test(`${notice.subtitle} ${notice.content}`) ? (
-                      <span className="notice-channel-chip">
+                      <UiBadge variant="outline" className={uiStyles("notice-channel-chip")}>
                         <MessageCircle size={13} />
                         WhatsApp
-                      </span>
+                      </UiBadge>
                     ) : null}
                     {notice.sendViaWhatsapp && whatsappStatusLabel(notice.whatsappDeliveryStatus) ? (
-                      <span className={`notice-whatsapp-status notice-whatsapp-status-${notice.whatsappDeliveryStatus || "pending"}`}>
+                      <span className={uiStyles(`notice-whatsapp-status notice-whatsapp-status-${notice.whatsappDeliveryStatus || "pending"}`)}>
                         {whatsappStatusLabel(notice.whatsappDeliveryStatus)}
                       </span>
                     ) : null}
                     {canShowManageActions && (
-                      <div className="notice-actions">
-                        <button
+                      <div className={uiStyles("notice-actions")}>
+                        <UiButton variant="ghost"
                           onClick={() => handleEditClick(notice)}
-                          className="edit-button"
+                          className={uiStyles("edit-button")}
                           aria-label={t("NoticeBoard.Edit")}
                         >
                           <Edit size={16} />
-                        </button>
-                        <button
+                        </UiButton>
+                        <UiButton variant="ghost"
                           onClick={() => handleDeleteClick(notice.id)}
-                          className="delete-button"
+                          className={uiStyles("delete-button")}
                           aria-label={t("NoticeBoard.Delete")}
                         >
                           <Trash2 size={16} />
-                        </button>
+                        </UiButton>
                       </div>
                     )}
                   </div>
                 </div>
-                <div className="notice-content">{notice.content}</div>
-                <div className="notice-footer">
-                  <span className="notice-author">Por {notice.authorName}</span>
-                  <span className="notice-date">{formatDate(notice.createdAt)}</span>
+                <div className={uiStyles("notice-content")}>{notice.content}</div>
+                <div className={uiStyles("notice-footer")}>
+                  <span className={uiStyles("notice-author")}>Por {notice.authorName}</span>
+                  <span className={uiStyles("notice-date")}>{formatDate(notice.createdAt)}</span>
                 </div>
               </div>
             ))}
           </div>
           <PaginationControls
-            className="notice-board-pagination pagination-separated"
+            className={uiStyles("notice-board-pagination pagination-separated")}
             currentPage={currentPage}
             lastPage={lastPage}
             currentLimit={currentLimit}
@@ -196,11 +199,11 @@ const NoticeBoard: React.FC<NoticeBoardProps> = ({
       <Modal isOpen={isModalOpen} onClose={handleCloseModal}>
         <h2>{t("NoticeBoard.ConfirmDeleteTitle")}</h2>
         <p>{t("NoticeBoard.ConfirmDeleteMessage")}</p>
-        <div className="modal-actions">
-          <Button variant="danger" onClick={handleConfirmDelete} className="confirm-delete-button">
+        <div className={uiStyles("modal-actions")}>
+          <Button variant="danger" onClick={handleConfirmDelete} className={uiStyles("confirm-delete-button")}>
             {t("NoticeBoard.ConfirmDelete")}
           </Button>
-          <Button variant="secondary" onClick={handleCloseModal} className="cancel-button">
+          <Button variant="secondary" onClick={handleCloseModal} className={uiStyles("cancel-button")}>
             {t("NoticeBoard.CancelDelete")}
           </Button>
         </div>

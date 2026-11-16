@@ -1,5 +1,6 @@
+import { NativeSelect as UiNativeSelect } from "../ui/native-select"
 import Button from "../Button/Button"
-import "./PaginationControls.css"
+import { styles as uiStyles } from "./PaginationControls.styles"
 
 interface PaginationControlsProps {
   currentPage: number
@@ -33,12 +34,12 @@ export default function PaginationControls({
     : 1
 
   return (
-    <div className={rootClass}>
+    <div className={uiStyles(rootClass)}>
       <Button variant="secondary" onClick={() => onChangePage(safeCurrentPage - 1)} disabled={safeCurrentPage <= 1}>
         Anterior
       </Button>
 
-      <span className="pagination-page-info">
+      <span className={uiStyles("pagination-page-info")}>
         Página {safeCurrentPage} de {Math.max(1, safeLastPage)}
       </span>
 
@@ -50,15 +51,15 @@ export default function PaginationControls({
         Próxima
       </Button>
 
-      <label className="pagination-limit">
+      <label className={uiStyles("pagination-limit")}>
         <span>Por página</span>
-        <select value={currentLimit} onChange={(event) => onChangeLimit(Number(event.target.value))}>
+        <UiNativeSelect value={currentLimit} onChange={(event) => onChangeLimit(Number(event.target.value))}>
           {pageSizeOptions.map((value) => (
             <option key={value} value={value}>
               {value}
             </option>
           ))}
-        </select>
+        </UiNativeSelect>
       </label>
     </div>
   )

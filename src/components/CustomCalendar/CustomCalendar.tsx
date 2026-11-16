@@ -1,11 +1,14 @@
 "use client"
 
+import { Button as UiButton } from "../ui/button"
+
 import type React from "react"
 import { useTranslation } from "react-i18next"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import type { ReservedSlotInfo } from "../../hooks/booking/useReservedTimes"
-import "./CustomCalendar.css"
+import { styles as uiStyles } from "./CustomCalendar.styles"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 
 interface CustomCalendarProps {
   reservedDays?: string[]
@@ -36,6 +39,7 @@ const CustomCalendar: React.FC<CustomCalendarProps> = ({
 }) => {
   const { t } = useTranslation()
 
+  const [openReservedDay, setOpenReservedDay] = useState<string | null>(null)
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date())
   const [internalSelectedDate, setInternalSelectedDate] = useState<Date | null>(selectedDate)
 
@@ -198,7 +202,7 @@ const CustomCalendar: React.FC<CustomCalendarProps> = ({
   }
 
   const formatMonthName = (date: Date): string => {
-    return date.toLocaleString("default", { month: "long", year: "numeric" })
+    return date.toLocaleString("pt-BR", { month: "long", year: "numeric" })
   }
 
   const renderCalendarDays = () => {
@@ -210,7 +214,7 @@ const CustomCalendar: React.FC<CustomCalendarProps> = ({
     const days = []
 
     for (let i = 0; i < firstDayOfMonth; i++) {
-      days.push(<div key={`empty-${i}`} className="calendar-day empty"></div>)
+      days.push(<div key={`empty-${i}`} className={uiStyles("calendar-day empty")}></div>)
     }
 
     for (let day = 1; day <= daysInMonth; day++) {
@@ -224,60 +228,81 @@ const CustomCalendar: React.FC<CustomCalendarProps> = ({
 
       const className = `calendar-day ${isReserved ? "reserved" : ""} ${isOutOfRange ? "out-of-range" : ""} ${isSelected ? "selected" : ""}`
 
-      days.push(
-        <div
+      const dayButton = (
+        <button
           key={day}
-          className={className}
-          onClick={() => handleDateClick(date)}
+          type="button"
+          className={uiStyles(className, "tw:w-full tw:p-0 tw:text-base tw:font-normal tw:focus-visible:outline-2 tw:focus-visible:outline-ring")}
+          disabled={isOutOfRange}
+          onClick={(event) => {
+            if (dayTooltip && !allowReservedSelection) {
+              event.preventDefault()
+              setOpenReservedDay(dateString)
+              return
+            }
+            handleDateClick(date)
+          }}
           data-reserved-tooltip={dayTooltip || undefined}
-          aria-label={dayTooltip || undefined}
+          aria-label={`${date.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}${dayTooltip ? `. ${dayTooltip}` : ""}`}
         >
           {day}
-          {isReserved && dayTooltip ? <span className="calendar-reserved-dot" aria-hidden="true"></span> : null}
-        </div>,
+          {isReserved && dayTooltip ? <span className={uiStyles("calendar-reserved-dot")} aria-hidden="true" /> : null}
+        </button>
       )
+
+      days.push(dayTooltip ? (
+        <Tooltip key={day} open={openReservedDay === dateString} onOpenChange={(open) => setOpenReservedDay((current) => open ? dateString : current === dateString ? null : current)}>
+          <TooltipTrigger asChild>{dayButton}</TooltipTrigger>
+          <TooltipContent side="top" align="center" className="tw:text-left tw:text-sm tw:leading-relaxed tw:shadow-lg">
+            {dayTooltip}
+          </TooltipContent>
+        </Tooltip>
+      ) : dayButton)
+
     }
 
     return days
   }
 
   return (
-    <div className="custom-calendar">
-      <div className="calendar-header">
-        <button className="month-nav-button" onClick={goToPreviousMonth} aria-label="Mês anterior">
-          <ChevronLeft size={20} />
-        </button>
-        <div className="current-month">{formatMonthName(currentMonth)}</div>
-        <button className="month-nav-button" onClick={goToNextMonth} aria-label="Próximo mês">
-          <ChevronRight size={20} />
-        </button>
-      </div>
-
-      <div className="calendar-weekdays">
-        <div className="weekday">Dom</div>
-        <div className="weekday">Seg</div>
-        <div className="weekday">Ter</div>
-        <div className="weekday">Qua</div>
-        <div className="weekday">Qui</div>
-        <div className="weekday">Sex</div>
-        <div className="weekday">Sáb</div>
-      </div>
-
-      <div className="calendar-grid">{renderCalendarDays()}</div>
-
-      {resourceType === "daily" && (
-        <div className="calendar-legend">
-          <div className="legend-item">
-            <div className="legend-color available"></div>
-            <span>{t("TimeSlot.Available")}</span>
-          </div>
-          <div className="legend-item">
-            <div className="legend-color reserved"></div>
-            <span>{t("TimeSlot.Booked")}</span>
-          </div>
+    <TooltipProvider>
+      <div className={uiStyles("custom-calendar")}>
+        <div className={uiStyles("calendar-header")}>
+          <UiButton variant="ghost" size="icon-sm" className={uiStyles("month-nav-button")} onClick={goToPreviousMonth} aria-label="Mês anterior">
+            <ChevronLeft size={20} />
+          </UiButton>
+          <div className={uiStyles("current-month")}>{formatMonthName(currentMonth)}</div>
+          <UiButton variant="ghost" size="icon-sm" className={uiStyles("month-nav-button")} onClick={goToNextMonth} aria-label="Próximo mês">
+            <ChevronRight size={20} />
+          </UiButton>
         </div>
-      )}
-    </div>
+
+        <div className={uiStyles("calendar-weekdays")}>
+          <div className={uiStyles("weekday")}>Dom</div>
+          <div className={uiStyles("weekday")}>Seg</div>
+          <div className={uiStyles("weekday")}>Ter</div>
+          <div className={uiStyles("weekday")}>Qua</div>
+          <div className={uiStyles("weekday")}>Qui</div>
+          <div className={uiStyles("weekday")}>Sex</div>
+          <div className={uiStyles("weekday")}>Sáb</div>
+        </div>
+
+        <div className={uiStyles("calendar-grid")}>{renderCalendarDays()}</div>
+
+        {resourceType === "daily" && (
+          <div className={uiStyles("calendar-legend")}>
+            <div className={uiStyles("legend-item")}>
+              <div className={uiStyles("legend-color available")}></div>
+              <span>{t("TimeSlot.Available")}</span>
+            </div>
+            <div className={uiStyles("legend-item")}>
+              <div className={uiStyles("legend-color reserved")}></div>
+              <span>{t("TimeSlot.Booked")}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </TooltipProvider>
   )
 }
 

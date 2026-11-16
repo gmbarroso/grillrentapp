@@ -39,7 +39,7 @@ export const formatBookingDateKey = (date: Date) => {
   return `${year}-${month}-${day}`
 }
 
-export const formatBookingDate = (value: string | Date, locale: string = "en-GB") => {
+export const formatBookingDate = (value: string | Date, locale: string = "pt-BR") => {
   return parseBookingDateTime(value).toLocaleDateString(locale, {
     day: "2-digit",
     month: "2-digit",
@@ -49,7 +49,7 @@ export const formatBookingDate = (value: string | Date, locale: string = "en-GB"
 }
 
 export const formatBookingHour = (value: string | Date, padHour: boolean = false) => {
-  const formattedHour = new Intl.DateTimeFormat("en-GB", {
+  const formattedHour = new Intl.DateTimeFormat("pt-BR", {
     hour: "2-digit",
     hour12: false,
     timeZone: BOOKING_DISPLAY_TIMEZONE,

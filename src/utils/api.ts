@@ -119,12 +119,12 @@ export const handleApiError = (error: any, endpoint: string): Error => {
   if (isLikelyNetworkError(error)) {
     authError(`[API] CORS error when accessing ${stripSensitiveQueryParams(endpoint)}:`, error)
     return new Error(
-      `CORS error: Unable to access the API. Please check your network connection and API configuration.`,
+      `Não foi possível acessar o serviço. Verifique sua conexão e tente novamente.`,
     )
   }
 
   authError(`[API] Error accessing ${stripSensitiveQueryParams(endpoint)}:`, error)
-  return error instanceof Error ? error : new Error(`Unknown error accessing ${endpoint}`)
+  return error instanceof Error ? error : new Error(`Não foi possível acessar o serviço (${endpoint})`)
 }
 
 export const extractApiErrorMessage = async (response: Response, fallbackMessage: string): Promise<string> => {

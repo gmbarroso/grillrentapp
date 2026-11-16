@@ -1,10 +1,13 @@
+import { Button as UiButton } from "../../components/ui/button"
+import { Card as UiCard } from "../../components/ui/card"
+import { Badge as UiBadge } from "../../components/ui/badge"
 import { useMemo, useState } from "react"
 import { ChevronDown, ChevronUp, MessageCircleWarning, Lightbulb, CircleHelp, Trash2 } from "lucide-react"
 import { Button, Modal, PaginationControls, Skeleton } from "../../components"
 import { useToast } from "../../context/ToastContext"
 import { useAdminMessages } from "../../hooks/message/useMessages"
 import type { ContactMessageCategory, Message, MessageReply } from "../../types"
-import "./AdminMessages.css"
+import { styles as uiStyles } from "./AdminMessages.styles"
 
 const categoryOptions: Array<{ value: ContactMessageCategory | "all"; label: string }> = [
   { value: "all", label: "Todas" },
@@ -96,13 +99,13 @@ export default function AdminMessages() {
   }
 
   return (
-    <div className="admin-messages-page">
-      <header className="admin-messages-header">
+    <div className={uiStyles("admin-messages-page")}>
+      <header className={uiStyles("admin-messages-header")}>
         <h2>Caixa de Mensagens</h2>
         <p>{unreadCount > 0 ? `${unreadCount} mensagem(ns) não lida(s)` : "Todas as mensagens foram lidas"}</p>
       </header>
 
-      <section className="admin-messages-stats">
+      <section className={uiStyles("admin-messages-stats")}>
         <article>
           <strong>{total}</strong>
           <span>Total</span>
@@ -121,62 +124,62 @@ export default function AdminMessages() {
         </article>
       </section>
 
-      <nav className="admin-messages-tabs" aria-label="Filtro de categoria">
+      <nav className={uiStyles("admin-messages-tabs")} aria-label="Filtro de categoria">
         {categoryOptions.map((option) => (
-          <button
+          <UiButton variant="ghost"
             key={option.value}
             type="button"
-            className={category === option.value ? "active" : ""}
+            className={uiStyles(category === option.value ? "active" : "")}
             onClick={() => setCategory(option.value)}
           >
             {option.label}
-          </button>
+          </UiButton>
         ))}
       </nav>
 
-      <section className="admin-messages-list">
+      <section className={uiStyles("admin-messages-list")}>
         {isLoading ? (
-          <div className="admin-messages-skeleton-list" aria-label="Carregando mensagens">
+          <div className={uiStyles("admin-messages-skeleton-list")} aria-label="Carregando mensagens">
             {Array.from({ length: 4 }).map((_, index) => (
-              <article key={`admin-message-skeleton-${index}`} className="admin-message-card">
+              <UiCard as="article" key={`admin-message-skeleton-${index}`} className={uiStyles("admin-message-card")}>
                 <Skeleton width="48%" height={18} />
-                <div className="admin-messages-skeleton-meta">
+                <div className={uiStyles("admin-messages-skeleton-meta")}>
                   <Skeleton width="26%" height={13} borderRadius={999} />
                   <Skeleton width="20%" height={13} borderRadius={999} />
                   <Skeleton width="18%" height={13} borderRadius={999} />
                 </div>
-              </article>
+              </UiCard>
             ))}
           </div>
         ) : null}
-        {!isLoading && messages.length === 0 ? <p className="admin-messages-empty">Nenhuma mensagem encontrada.</p> : null}
+        {!isLoading && messages.length === 0 ? <p className={uiStyles("admin-messages-empty")}>Nenhuma mensagem encontrada.</p> : null}
 
         {messages.map((message) => {
           const isExpanded = expandedMessageId === message.id
 
           return (
-            <article key={message.id} className={`admin-message-card ${isExpanded ? "expanded" : ""}`.trim()}>
-              <button type="button" className="admin-message-summary" onClick={() => handleToggleMessage(message)}>
-                <div className="admin-message-topline">
+            <UiCard as="article" key={message.id} className={uiStyles(`admin-message-card ${isExpanded ? "expanded" : ""}`.trim())}>
+              <UiButton variant="ghost" type="button" className={uiStyles("admin-message-summary")} onClick={() => handleToggleMessage(message)}>
+                <div className={uiStyles("admin-message-topline")}>
                   <h3>{message.subject}</h3>
                   <span>{new Date(message.createdAt).toLocaleString("pt-BR")}</span>
                 </div>
 
-                <div className="admin-message-meta">
+                <div className={uiStyles("admin-message-meta")}>
                   <span>{message.senderName}</span>
                   <span>
                     Apt {message.senderApartment || "--"} Bl. {message.senderBlock ?? "--"}
                   </span>
-                  <span className={`category-chip ${message.category}`.trim()}>
+                  <UiBadge variant="outline" className={uiStyles(`category-chip ${message.category}`.trim())}>
                     {categoryIcon(message.category)}
                     {categoryLabel(message.category)}
-                  </span>
-                  <span className={`status-chip ${message.status}`.trim()}>
+                  </UiBadge>
+                  <UiBadge variant="outline" className={uiStyles(`status-chip ${message.status}`.trim())}>
                     {message.status === "replied" ? "Respondida" : message.status === "read" ? "Lida" : "Não lida"}
-                  </span>
-                  <button
+                  </UiBadge>
+                  <UiButton variant="ghost"
                     type="button"
-                    className="admin-message-delete-trigger"
+                    className={uiStyles("admin-message-delete-trigger")}
                     onClick={(event) => {
                       event.stopPropagation()
                       setDeletingMessageId(message.id)
@@ -184,24 +187,24 @@ export default function AdminMessages() {
                     aria-label={`Excluir mensagem ${message.subject}`}
                   >
                     <Trash2 size={14} />
-                  </button>
+                  </UiButton>
                 </div>
-              </button>
+              </UiButton>
 
               {isExpanded ? (
-                <div className="admin-message-body">
-                  <p className="admin-message-content">{message.content}</p>
+                <div className={uiStyles("admin-message-body")}>
+                  <p className={uiStyles("admin-message-content")}>{message.content}</p>
                   {(message.attachments || []).length > 0 ? (
-                    <div className="admin-message-attachments">
+                    <div className={uiStyles("admin-message-attachments")}>
                       <h4>Anexos</h4>
-                      <div className="admin-message-attachments-grid">
+                      <div className={uiStyles("admin-message-attachments-grid")}>
                         {(message.attachments || []).map((attachment, index) => (
                           <a
                             key={`${message.id}-attachment-${index}`}
                             href={attachment}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="admin-message-attachment-item"
+                            className={uiStyles("admin-message-attachment-item")}
                             aria-label={`Abrir anexo ${index + 1} da mensagem ${message.subject}`}
                           >
                             <img src={attachment} alt={`Anexo ${index + 1}`} loading="lazy" />
@@ -211,12 +214,12 @@ export default function AdminMessages() {
                     </div>
                   ) : null}
 
-                  <div className="admin-message-replies">
+                  <div className={uiStyles("admin-message-replies")}>
                     <h4>Historico da conversa</h4>
                     {(message.replies || []).length === 0 ? <p>Nenhuma resposta enviada ainda.</p> : null}
                     {(message.replies || []).map((reply) => (
-                      <div key={reply.id} className="admin-message-reply-item">
-                        <div className="admin-message-reply-header">
+                      <div key={reply.id} className={uiStyles("admin-message-reply-item")}>
+                        <div className={uiStyles("admin-message-reply-header")}>
                           <strong>{replyOriginLabel(reply)}</strong>
                           <span>{new Date(reply.createdAt).toLocaleString("pt-BR")}</span>
                           <small>{replyEmailLabel(reply)}</small>
@@ -228,10 +231,10 @@ export default function AdminMessages() {
                 </div>
               ) : null}
 
-              <button type="button" className="admin-message-expand-button" onClick={() => handleToggleMessage(message)}>
+              <UiButton variant="ghost" type="button" className={uiStyles("admin-message-expand-button")} onClick={() => handleToggleMessage(message)}>
                 {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-              </button>
-            </article>
+              </UiButton>
+            </UiCard>
           )
         })}
       </section>
@@ -245,7 +248,7 @@ export default function AdminMessages() {
           onChangePage={setPage}
           onChangeLimit={setLimit}
           pageSizeOptions={[10, 20, 50]}
-          className="pagination-separated"
+          className={uiStyles("pagination-separated")}
         />
       ) : null}
 
@@ -253,7 +256,7 @@ export default function AdminMessages() {
         <h2>Excluir mensagem</h2>
         <p>Tem certeza que deseja excluir esta mensagem do app?</p>
         <p>Excluir no app não remove e-mails já enviados.</p>
-        <div className="admin-message-modal-actions">
+        <div className={uiStyles("admin-message-modal-actions")}>
           <Button variant="danger" onClick={handleDeleteMessage}>
             Excluir
           </Button>

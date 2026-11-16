@@ -1,45 +1,14 @@
-"use client"
+import type { ReactNode } from "react"
+import { cn } from "../../lib/utils"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog"
 
-import type React from "react"
-import { useEffect } from "react"
-import "./Modal.css"
-
-interface ModalProps {
-  isOpen: boolean
-  onClose: () => void
-  children: React.ReactNode
-  wide?: boolean
+interface ModalProps { isOpen: boolean; onClose: () => void; children: ReactNode; wide?: boolean; className?: string }
+export default function Modal({ isOpen, onClose, children, wide = false, className }: ModalProps) {
+  return <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose() }}>
+    <DialogContent className={cn("modal-content tw:max-h-[85dvh] tw:overflow-y-auto", wide && "tw:sm:max-w-4xl", className)}>
+      <DialogTitle className="tw:sr-only">Detalhes</DialogTitle>
+      <DialogDescription className="tw:sr-only">Consulte as informações e ações disponíveis nesta janela.</DialogDescription>
+      {children}
+    </DialogContent>
+  </Dialog>
 }
-
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, wide = false }) => {
-  useEffect(() => {
-    if (isOpen) {
-      const originalStyle = window.getComputedStyle(document.body).overflow
-      document.body.style.overflow = "hidden"
-
-      return () => {
-        document.body.style.overflow = originalStyle
-      }
-    }
-  }, [isOpen])
-
-  if (!isOpen) return null
-
-  return (
-    <div
-      className="modal-overlay"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className={`modal-content ${wide ? "wide" : ""}`} onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Fechar">
-          <span aria-hidden="true">&times;</span>
-        </button>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-export default Modal

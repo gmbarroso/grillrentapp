@@ -1,3 +1,6 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Input as UiInput } from "../../components/ui/input"
+import { Button as UiButton } from "../../components/ui/button"
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { ArrowLeft, ArrowRight, Building2, Hash, Mail, MapPin, Phone, User } from "lucide-react"
@@ -5,7 +8,7 @@ import { BrandMark } from "../../components"
 import { useRegisterUser } from "../../hooks/user/useRegisterUser"
 import { normalizeOrganizationSlug } from "../../utils/organizationSlug"
 import { meetsPasswordPolicy } from "../../utils/passwordPolicy"
-import "./SignUp.css"
+import { styles as uiStyles } from "./SignUp.styles"
 
 type Step = 1 | 2 | 3 | 4
 
@@ -101,31 +104,31 @@ const SignUp = () => {
   }
 
   return (
-    <div className="signup-page">
-      <div className="signup-page-decoration signup-page-decoration-top" aria-hidden="true" />
-      <div className="signup-page-decoration signup-page-decoration-bottom" aria-hidden="true" />
-      <main className="signup-flow">
-        <div className="signup-brand">
-          <BrandMark compact className="signup-brand-mark" />
+    <div className={uiStyles("signup-page")}>
+      <div className={uiStyles("signup-page-decoration signup-page-decoration-top")} aria-hidden="true" />
+      <div className={uiStyles("signup-page-decoration signup-page-decoration-bottom")} aria-hidden="true" />
+      <main className={uiStyles("signup-flow")}>
+        <div className={uiStyles("signup-brand")}>
+          <BrandMark compact className={uiStyles("signup-brand-mark")} />
         </div>
 
         {step === 1 && (
           <>
-            <header className="signup-header">
+            <header className={uiStyles("signup-header")}>
               <h2>Cadastrar condomínio</h2>
               <p>Informe os dados do seu condomínio para criar uma nova organização.</p>
             </header>
-            <div className="signup-progress">
-              <span className="active" />
+            <div className={uiStyles("signup-progress")}>
+              <span className={uiStyles("active")} />
               <span />
               <span />
             </div>
-            <section className="signup-card">
-              <div className="signup-field">
+            <UiCard as="section" className={uiStyles("signup-card")}>
+              <div className={uiStyles("signup-field")}>
                 <label>Nome do condomínio</label>
-                <div className="signup-input-wrap">
+                <div className={uiStyles("signup-input-wrap")}>
                   <Building2 size={16} />
-                  <input
+                  <UiInput
                     type="text"
                     placeholder="Ex: Residencial Flores"
                     value={organizationName}
@@ -133,11 +136,11 @@ const SignUp = () => {
                   />
                 </div>
               </div>
-              <div className="signup-field">
+              <div className={uiStyles("signup-field")}>
                 <label>Código do condomínio</label>
-                <div className="signup-input-wrap">
+                <div className={uiStyles("signup-input-wrap")}>
                   <Hash size={16} />
-                  <input
+                  <UiInput
                     type="text"
                     placeholder="Ex: FLORES"
                     value={organizationSlug}
@@ -146,132 +149,132 @@ const SignUp = () => {
                 </div>
                 <small>Código único usado pelos moradores para acessar o sistema.</small>
               </div>
-              <div className="signup-field">
+              <div className={uiStyles("signup-field")}>
                 <label>Endereço</label>
-                <div className="signup-input-wrap">
+                <div className={uiStyles("signup-input-wrap")}>
                   <MapPin size={16} />
-                  <input type="text" placeholder="Ex: Rua das Flores, 123" value={address} onChange={(e) => setAddress(e.target.value)} />
+                  <UiInput type="text" placeholder="Ex: Rua das Flores, 123" value={address} onChange={(e) => setAddress(e.target.value)} />
                 </div>
               </div>
-              <div className="signup-field">
+              <div className={uiStyles("signup-field")}>
                 <label>Telefone</label>
-                <div className="signup-input-wrap">
+                <div className={uiStyles("signup-input-wrap")}>
                   <Phone size={16} />
-                  <input type="text" placeholder="(00) 00000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  <UiInput type="text" placeholder="(00) 00000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 </div>
               </div>
-              {error && <p className="signup-error">{error}</p>}
-              <button type="button" className="signup-primary" onClick={goToStepTwo}>
+              {error && <p className={uiStyles("signup-error")}>{error}</p>}
+              <UiButton variant="ghost" type="button" className={uiStyles("signup-primary")} onClick={goToStepTwo}>
                 Proximo <ArrowRight size={16} />
-              </button>
-            </section>
+              </UiButton>
+            </UiCard>
           </>
         )}
 
         {step === 2 && (
           <>
-            <header className="signup-header">
+            <header className={uiStyles("signup-header")}>
               <h2>Administrador</h2>
               <p>Dados do primeiro administrador do condomínio.</p>
             </header>
-            <div className="signup-progress">
-              <span className="active" />
-              <span className="active" />
+            <div className={uiStyles("signup-progress")}>
+              <span className={uiStyles("active")} />
+              <span className={uiStyles("active")} />
               <span />
             </div>
-            <section className="signup-card">
-              <div className="signup-field">
+            <UiCard as="section" className={uiStyles("signup-card")}>
+              <div className={uiStyles("signup-field")}>
                 <label>Nome completo</label>
-                <div className="signup-input-wrap">
+                <div className={uiStyles("signup-input-wrap")}>
                   <User size={16} />
-                  <input type="text" placeholder="Seu nome completo" value={name} onChange={(e) => setName(e.target.value)} />
+                  <UiInput type="text" placeholder="Seu nome completo" value={name} onChange={(e) => setName(e.target.value)} />
                 </div>
               </div>
-              <div className="signup-field">
+              <div className={uiStyles("signup-field")}>
                 <label>E-mail</label>
-                <div className="signup-input-wrap">
+                <div className={uiStyles("signup-input-wrap")}>
                   <Mail size={16} />
-                  <input type="email" placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <UiInput type="email" placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
               </div>
-              <div className="signup-inline">
-                <div className="signup-field">
+              <div className={uiStyles("signup-inline")}>
+                <div className={uiStyles("signup-field")}>
                   <label>Apartamento</label>
-                  <input type="text" value={DEFAULT_APARTMENT} readOnly disabled className="signup-input-disabled" />
+                  <UiInput type="text" value={DEFAULT_APARTMENT} readOnly disabled className={uiStyles("signup-input-disabled")} />
                 </div>
-                <div className="signup-field">
+                <div className={uiStyles("signup-field")}>
                   <label>Bloco</label>
-                  <input type="text" value={DEFAULT_BLOCK} readOnly disabled className="signup-input-disabled" />
+                  <UiInput type="text" value={DEFAULT_BLOCK} readOnly disabled className={uiStyles("signup-input-disabled")} />
                 </div>
               </div>
-              <div className="signup-field">
+              <div className={uiStyles("signup-field")}>
                 <label>Senha</label>
-                <div className="signup-input-wrap signup-password-wrap">
-                  <input
+                <div className={uiStyles("signup-input-wrap signup-password-wrap")}>
+                  <UiInput
                     type={showPassword ? "text" : "password"}
                     placeholder="Sua senha"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
-                  <button type="button" className="signup-password-toggle" onClick={() => setShowPassword((value) => !value)}>
+                  <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("signup-password-toggle")} onClick={() => setShowPassword((value) => !value)}>
                     {showPassword ? "Ocultar" : "Mostrar"}
-                  </button>
+                  </UiButton>
                 </div>
                 <small>{PASSWORD_POLICY_HINT}</small>
               </div>
-              <div className="signup-field">
+              <div className={uiStyles("signup-field")}>
                 <label>Confirmar senha</label>
-                <div className="signup-input-wrap signup-password-wrap">
-                  <input
+                <div className={uiStyles("signup-input-wrap signup-password-wrap")}>
+                  <UiInput
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="Repita a senha"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                   />
-                  <button type="button" className="signup-password-toggle" onClick={() => setShowConfirmPassword((value) => !value)}>
+                  <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("signup-password-toggle")} onClick={() => setShowConfirmPassword((value) => !value)}>
                     {showConfirmPassword ? "Ocultar" : "Mostrar"}
-                  </button>
+                  </UiButton>
                 </div>
               </div>
-              {error && <p className="signup-error">{error}</p>}
-              <div className="signup-actions">
-                <button type="button" className="signup-secondary" onClick={() => setStep(1)}>
+              {error && <p className={uiStyles("signup-error")}>{error}</p>}
+              <div className={uiStyles("signup-actions")}>
+                <UiButton variant="ghost" type="button" className={uiStyles("signup-secondary")} onClick={() => setStep(1)}>
                   <ArrowLeft size={16} /> Voltar
-                </button>
-                <button type="button" className="signup-primary" onClick={goToStepThree}>
+                </UiButton>
+                <UiButton variant="ghost" type="button" className={uiStyles("signup-primary")} onClick={goToStepThree}>
                   Proximo <ArrowRight size={16} />
-                </button>
+                </UiButton>
               </div>
-            </section>
+            </UiCard>
           </>
         )}
 
         {step === 3 && (
           <>
-            <header className="signup-header">
+            <header className={uiStyles("signup-header")}>
               <h2>Revisao</h2>
               <p>Confirme os dados antes de finalizar o cadastro.</p>
             </header>
-            <div className="signup-progress">
-              <span className="active" />
-              <span className="active" />
-              <span className="active" />
+            <div className={uiStyles("signup-progress")}>
+              <span className={uiStyles("active")} />
+              <span className={uiStyles("active")} />
+              <span className={uiStyles("active")} />
             </div>
-            <section className="signup-card">
-              <div className="signup-review-group">
+            <UiCard as="section" className={uiStyles("signup-card")}>
+              <div className={uiStyles("signup-review-group")}>
                 <h3>Condomínio</h3>
                 <dl>
                   <dt>Nome</dt>
                   <dd>{organizationName}</dd>
                   <dt>Codigo</dt>
                   <dd>{normalizedOrganizationSlug || "-"}</dd>
-                  <dt>Endereco</dt>
+                  <dt>Endereço</dt>
                   <dd>{address || "-"}</dd>
                   <dt>Telefone</dt>
                   <dd>{phone || "-"}</dd>
                 </dl>
               </div>
-              <div className="signup-review-group">
+              <div className={uiStyles("signup-review-group")}>
                 <h3>Administrador</h3>
                 <dl>
                   <dt>Nome</dt>
@@ -286,27 +289,27 @@ const SignUp = () => {
                   <dd>Administrador</dd>
                 </dl>
               </div>
-              {error && <p className="signup-error">{error}</p>}
-              <div className="signup-actions">
-                <button type="button" className="signup-secondary" onClick={() => setStep(2)} disabled={isLoading}>
+              {error && <p className={uiStyles("signup-error")}>{error}</p>}
+              <div className={uiStyles("signup-actions")}>
+                <UiButton variant="ghost" type="button" className={uiStyles("signup-secondary")} onClick={() => setStep(2)} disabled={isLoading}>
                   <ArrowLeft size={16} /> Voltar
-                </button>
-                <button type="button" className="signup-primary" onClick={createOrganization} disabled={isLoading}>
+                </UiButton>
+                <UiButton variant="ghost" type="button" className={uiStyles("signup-primary")} onClick={createOrganization} disabled={isLoading}>
                   {isLoading ? "Criando..." : "Criar condomínio"}
-                </button>
+                </UiButton>
               </div>
-            </section>
+            </UiCard>
           </>
         )}
 
         {step === 4 && (
           <>
-            <header className="signup-header">
+            <header className={uiStyles("signup-header")}>
               <h2>Condomínio criado</h2>
               <p>Seu condomínio foi cadastrado com sucesso.</p>
             </header>
-            <section className="signup-card signup-success-card">
-              <div className="signup-success-icon">✓</div>
+            <UiCard as="section" className={uiStyles("signup-card signup-success-card")}>
+              <div className={uiStyles("signup-success-icon")}>✓</div>
               <h3>{organizationName}</h3>
               <p>
                 Seu condomínio foi criado com o código <b>{normalizedOrganizationSlug}</b>.
@@ -314,21 +317,21 @@ const SignUp = () => {
               <p>
                 Faça login com o código <b>{normalizedOrganizationSlug}</b>, apto <b>{DEFAULT_APARTMENT}</b>, bloco <b>{DEFAULT_BLOCK}</b> e a senha que você cadastrou.
               </p>
-              <button type="button" className="signup-primary" onClick={() => navigate("/login")}>
+              <UiButton variant="ghost" type="button" className={uiStyles("signup-primary")} onClick={() => navigate("/login")}>
                 Ir para o login
-              </button>
-            </section>
+              </UiButton>
+            </UiCard>
           </>
         )}
 
         {step !== 4 && (
-          <p className="signup-link-login">
-            <button type="button" onClick={() => navigate("/login")}>
+          <p className={uiStyles("signup-link-login")}>
+            <UiButton variant="ghost" type="button" onClick={() => navigate("/login")}>
               <ArrowLeft size={14} /> Já tenho uma conta
-            </button>
+            </UiButton>
           </p>
         )}
-        <p className="signup-caption">Sistema de Gestão Condominial</p>
+        <p className={uiStyles("signup-caption")}>Sistema de Gestão Condominial</p>
       </main>
     </div>
   )

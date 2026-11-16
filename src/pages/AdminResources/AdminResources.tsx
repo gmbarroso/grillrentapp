@@ -1,3 +1,7 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Input as UiInput } from "../../components/ui/input"
+import { NativeSelect as UiNativeSelect } from "../../components/ui/native-select"
+import { Textarea as UiTextarea } from "../../components/ui/textarea"
 import { CalendarDays, Plus } from "lucide-react"
 import { useMemo, useState } from "react"
 import { AdminCardsPageSkeleton, Button, Modal } from "../../components"
@@ -6,7 +10,7 @@ import { useCreateResource } from "../../hooks/resource/useCreateResource"
 import { useAuth } from "../../context/AuthContext"
 import { useToast } from "../../context/ToastContext"
 import type { Resource } from "../../types"
-import "./AdminResources.css"
+import { styles as uiStyles } from "./AdminResources.styles"
 
 const DESCRIPTION_MAX_LENGTH = 160
 
@@ -69,8 +73,8 @@ const AdminResources = () => {
   if (isLoading) return <AdminCardsPageSkeleton />
 
   return (
-    <div className="admin-resources-page">
-      <header className="admin-page-heading with-action">
+    <div className={uiStyles("admin-resources-page")}>
+      <header className={uiStyles("admin-page-heading with-action")}>
         <div>
           <h2>Recursos</h2>
           <p>Gerencie os recursos disponíveis para reserva pelos moradores</p>
@@ -82,14 +86,14 @@ const AdminResources = () => {
         </Button>
       </header>
 
-      <section className="resources-grid">
+      <section className={uiStyles("resources-grid")}>
         {(resources ?? []).map((resource: Resource) => {
           const isHourly = resource.type === "hourly"
           return (
-            <article key={resource.id} className="resource-card">
+            <UiCard as="article" key={resource.id} className={uiStyles("resource-card")}>
               <header>
-                <div className="resource-title-block">
-                  <span className="resource-icon-box">
+                <div className={uiStyles("resource-title-block")}>
+                  <span className={uiStyles("resource-icon-box")}>
                     <CalendarDays size={14} />
                   </span>
                   <div>
@@ -99,22 +103,22 @@ const AdminResources = () => {
                 <small>{isHourly ? "Por hora" : "Dia inteiro"}</small>
               </header>
 
-              <p className="resource-description">
+              <p className={uiStyles("resource-description")}>
                 {resource.description?.trim() || (isHourly ? "Recurso com reserva por faixa de horário" : "Recurso com reserva por dia completo")}
               </p>
-            </article>
+            </UiCard>
           )
         })}
       </section>
 
       <Modal isOpen={isCreateModalOpen} onClose={closeModal} wide>
-        <div className="resource-modal">
+        <div className={uiStyles("resource-modal")}>
           <h3>Novo Recurso</h3>
 
-          <div className="resource-modal-grid">
+          <div className={uiStyles("resource-modal-grid")}>
             <label>
               Nome
-              <input
+              <UiInput
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -125,16 +129,16 @@ const AdminResources = () => {
 
             <label>
               Tipo de Reserva
-              <select value={type} onChange={(event) => setType(event.target.value as "hourly" | "daily")}>
+              <UiNativeSelect value={type} onChange={(event) => setType(event.target.value as "hourly" | "daily")}>
                 <option value="hourly">Por hora</option>
                 <option value="daily">Dia inteiro</option>
-              </select>
+              </UiNativeSelect>
             </label>
           </div>
 
           <label>
             Descrição
-            <textarea
+            <UiTextarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Descreva o recurso, capacidade, regras etc."
@@ -143,9 +147,9 @@ const AdminResources = () => {
             />
           </label>
 
-          <small className="description-counter">{remainingDescriptionChars} caracteres restantes</small>
+          <small className={uiStyles("description-counter")}>{remainingDescriptionChars} caracteres restantes</small>
 
-          <div className="resource-modal-actions">
+          <div className={uiStyles("resource-modal-actions")}>
             <Button variant="secondary" onClick={closeModal}>
               Cancelar
             </Button>

@@ -1,3 +1,5 @@
+import { Input as UiInput } from "../../components/ui/input"
+import { Button as UiButton } from "../../components/ui/button"
 import { useState, type FormEvent } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { Eye, EyeOff } from "lucide-react"
@@ -7,7 +9,7 @@ import { useForgotPassword } from "../../hooks/user/useForgotPassword"
 import { normalizeOrganizationSlug } from "../../utils/organizationSlug"
 import { readStoredOrganizationSlug } from "../../utils/organization-session"
 import { meetsPasswordPolicy, PASSWORD_POLICY_MESSAGE } from "../../utils/passwordPolicy"
-import "./ForgotPassword.css"
+import { styles as uiStyles } from "./ForgotPassword.styles"
 
 export default function ForgotPasswordReset() {
   const navigate = useNavigate()
@@ -52,21 +54,21 @@ export default function ForgotPasswordReset() {
   }
 
   return (
-    <div className="forgot-password-page">
-      <div className="forgot-password-inner">
-        <div className="forgot-password-brand-wrap">
+    <div className={uiStyles("forgot-password-page")}>
+      <div className={uiStyles("forgot-password-inner")}>
+        <div className={uiStyles("forgot-password-brand-wrap")}>
           <BrandMark />
         </div>
 
-        <AuthCard title="Redefinir senha" subtitle="Informe o token de redefinição e sua nova senha">
-          <form className="forgot-password-form" onSubmit={submit} autoComplete="on">
-            <div className="forgot-password-field">
+        <AuthCard title="Redefinir senha" subtitle="Informe o código de redefinição e sua nova senha">
+          <form className={uiStyles("forgot-password-form")} onSubmit={submit} autoComplete="on">
+            <div className={uiStyles("forgot-password-field")}>
               <label htmlFor="organizationSlug">Código do condomínio</label>
-              <input
+              <UiInput
                 id="organizationSlug"
                 type="text"
                 name="organizationSlug"
-                className="forgot-password-input-slug"
+                className={uiStyles("forgot-password-input-slug")}
                 autoComplete="off"
                 placeholder="# Código do condomínio"
                 value={organizationSlug}
@@ -75,9 +77,9 @@ export default function ForgotPasswordReset() {
               />
             </div>
 
-            <div className="forgot-password-field">
-              <label htmlFor="reset-token">Token de redefinição</label>
-              <input
+            <div className={uiStyles("forgot-password-field")}>
+              <label htmlFor="reset-token">Código de redefinição</label>
+              <UiInput
                 id="reset-token"
                 type="text"
                 name="resetToken"
@@ -88,11 +90,11 @@ export default function ForgotPasswordReset() {
               />
             </div>
 
-            <div className="forgot-password-field">
+            <div className={uiStyles("forgot-password-field")}>
               <label htmlFor="new-password">Nova senha</label>
-              <small className="forgot-password-rule">{PASSWORD_POLICY_MESSAGE}</small>
-              <div className="forgot-password-input-wrap">
-                <input
+              <small className={uiStyles("forgot-password-rule")}>{PASSWORD_POLICY_MESSAGE}</small>
+              <div className={uiStyles("forgot-password-input-wrap")}>
+                <UiInput
                   id="new-password"
                   type={showNewPassword ? "text" : "password"}
                   name="newPassword"
@@ -103,17 +105,17 @@ export default function ForgotPasswordReset() {
                   maxLength={100}
                   required
                 />
-                <button type="button" className="forgot-password-toggle" onClick={() => setShowNewPassword((value) => !value)}>
+                <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("forgot-password-toggle")} onClick={() => setShowNewPassword((value) => !value)}>
                   {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+                </UiButton>
               </div>
             </div>
 
-            <div className="forgot-password-field">
+            <div className={uiStyles("forgot-password-field")}>
               <label htmlFor="confirm-password">Confirmar nova senha</label>
-              <small className="forgot-password-rule">Deve ser igual à nova senha.</small>
-              <div className="forgot-password-input-wrap">
-                <input
+              <small className={uiStyles("forgot-password-rule")}>Deve ser igual à nova senha.</small>
+              <div className={uiStyles("forgot-password-input-wrap")}>
+                <UiInput
                   id="confirm-password"
                   type={showConfirmPassword ? "text" : "password"}
                   name="confirmPassword"
@@ -124,9 +126,9 @@ export default function ForgotPasswordReset() {
                   maxLength={100}
                   required
                 />
-                <button type="button" className="forgot-password-toggle" onClick={() => setShowConfirmPassword((value) => !value)}>
+                <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("forgot-password-toggle")} onClick={() => setShowConfirmPassword((value) => !value)}>
                   {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+                </UiButton>
               </div>
             </div>
 

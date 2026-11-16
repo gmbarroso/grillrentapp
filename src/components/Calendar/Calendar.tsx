@@ -2,7 +2,7 @@ import type React from "react"
 import { useMemo } from "react"
 import CustomCalendar from "../CustomCalendar/CustomCalendar"
 import type { ReservedSlotInfo } from "../../hooks/booking/useReservedTimes"
-import "./Calendar.css"
+import { styles as uiStyles } from "./Calendar.styles"
 
 interface CalendarProps {
   availableDates?: Date[]
@@ -40,7 +40,7 @@ const Calendar: React.FC<CalendarProps> = ({
   }, [reservedDays, unavailableDates])
 
   return (
-    <div className="calendar calendar-widget">
+    <div className={uiStyles("calendar calendar-widget")}>
       <CustomCalendar
         reservedDays={normalizedReservedDays}
         reservedDayDetails={reservedDayDetails}

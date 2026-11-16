@@ -1,6 +1,7 @@
+import { Badge as UiBadge } from "../ui/badge"
 import { useLocation, useNavigate } from "react-router-dom"
 import Button from "../Button/Button"
-import "./TourPageHint.css"
+import { styles as uiStyles } from "./TourPageHint.styles"
 
 interface TourPageHintProps {
   title: string
@@ -31,13 +32,13 @@ export default function TourPageHint({
   if (!isTourPreview || !isOnStep) return null
 
   return (
-    <section className="tour-page-hint" aria-live="polite">
+    <section className={uiStyles("tour-page-hint")} aria-live="polite">
       <div>
-        <span className="tour-page-hint-chip">Tour {stepIndex + 1}/{totalSteps}</span>
+        <UiBadge variant="outline" className={uiStyles("tour-page-hint-chip")}>Tour {stepIndex + 1}/{totalSteps}</UiBadge>
         <h3>{title}</h3>
         <p>{description}</p>
       </div>
-      <div className="tour-page-hint-actions">
+      <div className={uiStyles("tour-page-hint-actions")}>
         {backTo ? (
           <Button type="button" variant="secondary" onClick={() => navigate(backTo)}>
             Voltar

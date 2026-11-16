@@ -1,10 +1,13 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Badge as UiBadge } from "../../components/ui/badge"
+import { Input as UiInput } from "../../components/ui/input"
 import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "../../components"
 import { useAuth } from "../../context/AuthContext"
 import { useToast } from "../../context/ToastContext"
 import { extractApiErrorMessage, fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
-import "./OnboardingFlow.css"
+import { styles as uiStyles } from "./OnboardingFlow.styles"
 
 const API_BASE_URL = getApiBaseUrl()
 
@@ -32,32 +35,32 @@ export default function OnboardingEmail() {
       })
 
       if (!response.ok) {
-        const message = await extractApiErrorMessage(response, `Falha ao enviar e-mail de onboarding (${response.status})`)
+        const message = await extractApiErrorMessage(response, `Falha ao enviar e-mail de primeiro acesso (${response.status})`)
         throw new Error(message)
       }
 
       await refreshProfile()
-      showToast("E-mail salvo. Verifique para continuar o onboarding.", "success")
+      showToast("E-mail salvo. Faça a verificação para continuar a configuração inicial.", "success")
       navigate("/onboarding/verify-email")
     } catch (error) {
       console.error(handleApiError(error, "/users/onboarding/email"))
-      showToast(error instanceof Error ? error.message : "Não foi possível salvar o e-mail de onboarding.", "error")
+      showToast(error instanceof Error ? error.message : "Não foi possível salvar o e-mail de primeiro acesso.", "error")
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <div className="onboarding-page">
-      <section className="onboarding-card">
-        <span className="onboarding-chip">Passo 1</span>
+    <div className={uiStyles("onboarding-page")}>
+      <UiCard as="section" className={uiStyles("onboarding-card")}>
+        <UiBadge variant="outline" className={uiStyles("onboarding-chip")}>Passo 1</UiBadge>
         <h1>Adicione seu e-mail</h1>
         <p>Você precisa de um e-mail verificado para liberar o acesso completo ao app.</p>
 
-        <form className="onboarding-form" onSubmit={submitEmail}>
+        <form className={uiStyles("onboarding-form")} onSubmit={submitEmail}>
           <label htmlFor="onboarding-email">
             Email
-            <input
+            <UiInput
               id="onboarding-email"
               type="text"
               inputMode="email"
@@ -69,7 +72,7 @@ export default function OnboardingEmail() {
             />
           </label>
 
-          <div className="onboarding-actions">
+          <div className={uiStyles("onboarding-actions")}>
             <Button
               type="submit"
               disabled={isSubmitting || !isValidEmailFormat}
@@ -80,7 +83,7 @@ export default function OnboardingEmail() {
             </Button>
           </div>
         </form>
-      </section>
+      </UiCard>
     </div>
   )
 }

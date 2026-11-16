@@ -1,10 +1,11 @@
+import { Button as UiButton } from "../ui/button"
 import { Link, useLocation } from "react-router-dom"
 import { LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useTheme } from "../../context/ThemeContext"
 import BrandMark from "../Brand/BrandMark"
 import SidebarUnreadTag from "../SidebarUnreadTag/SidebarUnreadTag"
-import "./DashboardSidebar.css"
+import { styles as uiStyles } from "./DashboardSidebar.styles"
 
 export interface DashboardSidebarNavItem {
   label: string
@@ -55,7 +56,7 @@ export default function DashboardSidebar({
   const themeOptions = [
     { mode: "light" as const, label: "Tema claro", icon: Sun },
     { mode: "dark" as const, label: "Tema escuro", icon: Moon },
-    { mode: "system" as const, label: "Tema automatico", icon: Monitor },
+    { mode: "system" as const, label: "Tema automático", icon: Monitor },
   ]
 
   return (
@@ -63,14 +64,14 @@ export default function DashboardSidebar({
       {isMobileViewport && isMobileOpen && (
         <button
           type="button"
-          className="dashboard-sidebar-overlay"
+          className={uiStyles("dashboard-sidebar-overlay")}
           aria-label="Fechar menu lateral"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
-        className={`dashboard-sidebar ${isCollapsed ? "collapsed" : ""} ${isMobileOpen ? "mobile-open" : ""}`.trim()}
+        className={uiStyles(`dashboard-sidebar ${isCollapsed && !isMobileViewport ? "collapsed" : ""} ${isMobileOpen ? "mobile-open" : ""}`.trim())}
         aria-hidden={isHiddenOnMobile}
       >
         <div className={`dashboard-condominium ${!showCondominiumText ? "no-name" : ""}`.trim()}>
@@ -154,7 +155,7 @@ export default function DashboardSidebar({
                 const Icon = option.icon
                 const isActive = themeMode === option.mode
                 return (
-                  <button
+                  <UiButton variant="ghost"
                     key={option.mode}
                     type="button"
                     title={option.label}
@@ -163,7 +164,7 @@ export default function DashboardSidebar({
                     onClick={() => setThemeMode(option.mode)}
                   >
                     <Icon size={15} />
-                  </button>
+                  </UiButton>
                 )
               })}
             </div>
@@ -179,9 +180,9 @@ export default function DashboardSidebar({
                 <p>{userContext}</p>
               </div>
             </div>
-            <button type="button" onClick={onLogout} aria-label="Sair">
+            <UiButton variant="ghost" type="button" onClick={onLogout} aria-label="Sair">
               <LogOut size={16} />
-            </button>
+            </UiButton>
           </div>
         </div>
       </aside>

@@ -1,11 +1,11 @@
-/* Keep legacy screens intact during the incremental migration. */
+/* Tema compartilhado e utilitários Tailwind para todas as telas. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme) prefix(tw);
 @import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* shadcn tokens reuse Seu.Zé's existing theme variables. */
+/* Os componentes shadcn reutilizam as variáveis de tema do Seu.Zé. */
 @theme inline {
   --color-background: var(--surface-base);
   --color-foreground: var(--text-primary);
@@ -20,6 +20,8 @@
   --color-accent: var(--surface-muted);
   --color-accent-foreground: var(--text-primary);
   --color-destructive: var(--accent-danger);
+  --color-success: var(--accent-success);
+  --color-warning: var(--accent-warning);
   --color-border: var(--border-default);
   --color-input: var(--border-default);
   --color-ring: var(--accent-primary);
@@ -37,7 +39,7 @@
     --ui-primary-foreground: var(--surface-base);
   }
 
-  /* Preflight defaults only inside migrated screens. */
+  /* Padrões de elementos compartilhados pelo aplicativo e pelos portais. */
   .shadcn-pilot,
   .shadcn-pilot *,
   .shadcn-pilot *::before,
@@ -46,13 +48,17 @@
     border: 0 solid var(--border-default);
   }
 
-  .shadcn-pilot :where(h1, h2, p) {
+  .shadcn-pilot :where(h1, h2, h3, h4, h5, h6, p) {
     margin: 0;
     font-size: inherit;
     font-weight: inherit;
   }
 
-  .shadcn-pilot :where(button, input) {
+  .shadcn-pilot :where(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+  }
+
+  .shadcn-pilot :where(button, input, select, textarea) {
     font: inherit;
     color: inherit;
     background-color: transparent;

@@ -1,3 +1,4 @@
+import { Button as UiButton } from "../ui/button"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import {
@@ -21,7 +22,7 @@ import { useNoticeUnreadState } from "../../hooks/notice/useNoticeReadTracking"
 import { useMessageUnreadState } from "../../hooks/message/useMessageUnreadState"
 import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
 import DashboardSidebar, { type DashboardSidebarNavItem } from "../DashboardSidebar/DashboardSidebar"
-import "./DashboardLayout.css"
+import { styles as uiStyles } from "./DashboardLayout.styles"
 
 interface DashboardLayoutProps {
   children?: ReactNode
@@ -53,7 +54,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const pageTitle = useMemo(() => {
     const labels: Record<string, string> = {
-      "/": "Inicio",
+      "/": "Início",
       "/mybookeddates": "Minhas reservas",
       "/notices": "Avisos",
       "/profile": "Perfil",
@@ -126,7 +127,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   }, [isMobileViewport])
 
   const primaryNav: DashboardSidebarNavItem[] = [
-    { label: "Inicio", to: "/", icon: House },
+    { label: "Início", to: "/", icon: House },
     { label: "Minhas reservas", to: "/mybookeddates", icon: CalendarDays },
     { label: "Avisos", to: "/notices", icon: Bell, hasNew: hasUnread },
     { label: "Perfil", to: "/profile", icon: CircleUserRound },
@@ -144,7 +145,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <div
-      className={`dashboard-layout ${isSidebarCollapsed ? "sidebar-collapsed" : ""} ${isMobileSidebarOpen ? "sidebar-mobile-open" : ""}`.trim()}
+      className={uiStyles(`dashboard-layout ${isSidebarCollapsed ? "sidebar-collapsed" : ""} ${isMobileSidebarOpen ? "sidebar-mobile-open" : ""}`.trim())}
     >
       <DashboardSidebar
         condominiumName={organization?.name || ""}
@@ -162,12 +163,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         onLogout={onLogout}
       />
 
-      <div className="dashboard-main">
-        <header className="dashboard-shell-topbar">
-          <div className="dashboard-shell-topbar-left">
-            <button
+      <div className={uiStyles("dashboard-main")}>
+        <header className={uiStyles("dashboard-shell-topbar")}>
+          <div className={uiStyles("dashboard-shell-topbar-left")}>
+            <UiButton variant="ghost" size="icon-sm"
               type="button"
-              className="dashboard-shell-sidebar-toggle"
+              className={uiStyles("dashboard-shell-sidebar-toggle")}
               data-tour-target="sidebar-toggle"
               onClick={toggleSidebar}
               aria-label={
@@ -187,17 +188,17 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               ) : (
                 <PanelLeftClose size={17} />
               )}
-            </button>
+            </UiButton>
             <h1>{pageTitle}</h1>
           </div>
 
-          <div className="dashboard-shell-topbar-meta">
+          <div className={uiStyles("dashboard-shell-topbar-meta")}>
             <span>{topbarDateLabel}</span>
-            <b>{user?.role === "admin" ? "Admin" : "Residente"}</b>
+            <b>{user?.role === "admin" ? "Administrador" : "Residente"}</b>
           </div>
         </header>
 
-        <main className="dashboard-main-content">{children ?? <Outlet />}</main>
+        <main className={uiStyles("dashboard-main-content")}>{children ?? <Outlet />}</main>
       </div>
     </div>
   )

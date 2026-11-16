@@ -1,8 +1,10 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Badge as UiBadge } from "../../components/ui/badge"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "../../components"
 import { useAuth } from "../../context/AuthContext"
-import "../OnboardingEmail/OnboardingFlow.css"
+import { styles as uiStyles } from "../OnboardingEmail/OnboardingFlow.styles"
 
 const getWelcomeSeenKey = (userId?: string) => `onboarding_welcome_seen:${userId || "anonymous"}`
 
@@ -31,26 +33,26 @@ export default function OnboardingWelcome() {
   }
 
   return (
-    <div className="onboarding-page">
-      <section className="onboarding-card">
-        <span className="onboarding-chip">Bem-vindo</span>
+    <div className={uiStyles("onboarding-page")}>
+      <UiCard as="section" className={uiStyles("onboarding-card")}>
+        <UiBadge variant="outline" className={uiStyles("onboarding-chip")}>Bem-vindo</UiBadge>
         <h1>
-          Bem-vindo ao <span className="onboarding-brand-seu">Seu.</span><span className="onboarding-brand-ze">Zé</span>
+          Bem-vindo ao <span className={uiStyles("onboarding-brand-seu")}>Seu.</span><span className={uiStyles("onboarding-brand-ze")}>Zé</span>
         </h1>
         <p>
-          Este é seu primeiro acesso. Antes de continuar, você precisa concluir algumas etapas de onboarding.
+          Este é seu primeiro acesso. Antes de continuar, você precisa concluir algumas etapas de configuração inicial.
         </p>
-        <ul className="onboarding-rules">
+        <ul className={uiStyles("onboarding-rules")}>
           <li>Primeiro, confirme seu e-mail de contato e faça a verificação.</li>
           <li>Depois, defina sua senha pessoal para substituir a temporária.</li>
         </ul>
 
-        <div className="onboarding-actions">
+        <div className={uiStyles("onboarding-actions")}>
           <Button type="button" onClick={handleContinue} isLoading={isSubmitting} loadingText="Continuando...">
             Confirmar e continuar
           </Button>
         </div>
-      </section>
+      </UiCard>
     </div>
   )
 }

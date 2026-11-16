@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
       "process.env": env,
     },
     server: {
+      allowedHosts: ["sb-5bj4rdo85skt.vercel.run"],
       proxy: {
         "/api": {
           target: env.REACT_APP_BFF_URL || "https://grillrentbff.up.railway.app",

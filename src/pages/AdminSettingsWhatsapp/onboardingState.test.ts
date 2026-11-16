@@ -5,6 +5,7 @@ describe("Admin WhatsApp onboarding frontend state flow", () => {
   it("happy path: resolves connected settings with binding to active", () => {
     expect(resolveSettingsStage("connected", "120363000000000000@g.us")).toBe("active")
     expect(parseOnboardingState({ state: "active" })).toBe("active")
+    expect(parseQrSeconds({ ttl: 48 })).toBe(48)
   })
 
   it("qr expired: treats zero countdown as expired and keeps qr stage recoverable", () => {
@@ -13,6 +14,7 @@ describe("Admin WhatsApp onboarding frontend state flow", () => {
   })
 
   it("provider timeout fallback: qr ttl falls back to default when provider omits ttl", () => {
+    expect(parseQrSeconds({ ttl: null })).toBe(FALLBACK_QR_SECONDS)
     expect(parseQrSeconds({ ttlSeconds: 0 })).toBe(FALLBACK_QR_SECONDS)
   })
 

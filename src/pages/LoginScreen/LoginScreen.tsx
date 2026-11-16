@@ -4,14 +4,16 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
-import { Eye, EyeOff } from "lucide-react"
+import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { useLoading } from "../../context/LoadingContext"
 import { useToast } from "../../context/ToastContext"
-import { AuthCard, BrandMark } from "../../components"
+import { BrandMark } from "../../components"
+import { Button } from "../../components/ui/button"
+import { Input } from "../../components/ui/input"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card"
 import { normalizeOrganizationSlug } from "../../utils/organizationSlug"
 import { persistOrganizationSlug } from "../../utils/organization-session"
-import "./LoginScreen.css"
 
 export default function LoginScreen() {
   const [organizationSlug, setOrganizationSlug] = useState("")
@@ -87,124 +89,113 @@ export default function LoginScreen() {
   }
 
   return (
-    <div className="login-page">
-      <div className="login-page-decoration login-page-decoration-top" aria-hidden="true" />
-      <div className="login-page-decoration login-page-decoration-bottom" aria-hidden="true" />
-      <div className="login-page-inner">
-        <div className="login-brand-wrap">
-          <BrandMark />
-        </div>
-        <AuthCard title="Bem-vindo" subtitle="Entre com os dados do seu condomínio">
-          <form className="login-form" onSubmit={handleSubmit} autoComplete="on">
-            <div className="login-field">
-              <label htmlFor="organizationSlug">Código do condomínio</label>
-              <input
-                id="organizationSlug"
-                name="organizationSlug"
-                className="login-input login-input-slug"
-                type="text"
-                autoComplete="off"
-                // placeholder={`# ${t("Login.CondominiumCode")}`}
-                placeholder={`# Código do condomínio`}
-                value={organizationSlug}
-                onChange={(e) => setOrganizationSlug(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="login-row">
-              <div className="login-field">
-                <label htmlFor="apartment">Apartamento</label>
-                <input
-                  id="apartment"
-                  name="apartment"
-                  className="login-input"
-                  type="text"
-                  autoComplete="username"
-                  placeholder={t("Login.Apartment")}
-                  value={apartment}
-                  onChange={(e) => setApartment(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="login-field login-field-small">
-                <label htmlFor="block">Bloco</label>
-                <input
-                  id="block"
-                  name="block"
-                  className="login-input"
+    <section className="shadcn-pilot tw:relative tw:flex tw:min-h-dvh tw:items-center tw:justify-center tw:overflow-hidden tw:bg-background tw:p-5" aria-labelledby="login-title">
+      <div className="tw:pointer-events-none tw:absolute tw:-right-40 tw:-top-44 tw:size-[460px] tw:rounded-full tw:bg-muted" aria-hidden="true" />
+      <div className="tw:pointer-events-none tw:absolute tw:-bottom-64 tw:-left-56 tw:size-[460px] tw:rounded-full tw:bg-muted" aria-hidden="true" />
+      <div className="tw:relative tw:z-10 tw:flex tw:w-full tw:flex-col tw:items-center tw:gap-5">
+        <BrandMark />
+        <Card className="tw:w-full tw:max-w-[420px] tw:gap-6 tw:shadow-lg tw:shadow-primary/5">
+          <CardHeader className="tw:gap-2 tw:text-center">
+            <CardTitle>
+              <h1 id="login-title" className="tw:text-2xl tw:font-semibold tw:tracking-tight">Bem-vindo</h1>
+            </CardTitle>
+            <CardDescription>Entre com os dados do seu condomínio</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="tw:flex tw:flex-col tw:gap-4" onSubmit={handleSubmit} autoComplete="on" aria-busy={isSubmitting}>
+              <div className="tw:space-y-2">
+                <label htmlFor="organizationSlug" className="tw:block tw:text-sm tw:font-semibold">Código do condomínio</label>
+                <Input
+                  id="organizationSlug"
+                  name="organizationSlug"
+                  className="tw:h-11 tw:uppercase"
                   type="text"
                   autoComplete="off"
-                  placeholder={t("Login.Block")}
-                  value={block}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, "")
-                    setBlock(value)
-                  }}
-                  onBlur={() => {
-                    const num = Number.parseInt(block) || 1
-                    setBlock(num > 2 ? "2" : num < 1 ? "1" : num.toString())
-                  }}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="# Código do condomínio"
+                  value={organizationSlug}
+                  onChange={(e) => setOrganizationSlug(e.target.value)}
                   required
                 />
               </div>
-            </div>
-
-            <div className="login-field">
-              <div className="login-label-row">
-                <label htmlFor="password">Senha</label>
-                <button type="button" className="login-link-button" onClick={() => navigate("/forgot-password")}>
-                  Esqueceu a senha?
-                </button>
+              <div className="tw:grid tw:grid-cols-1 tw:gap-4 tw:min-[521px]:grid-cols-[minmax(0,1fr)_94px]">
+                <div className="tw:space-y-2">
+                  <label htmlFor="apartment" className="tw:block tw:text-sm tw:font-semibold">Apartamento</label>
+                  <Input
+                    id="apartment"
+                    name="apartment"
+                    className="tw:h-11"
+                    type="text"
+                    autoComplete="username"
+                    placeholder={t("Login.Apartment")}
+                    value={apartment}
+                    onChange={(e) => setApartment(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="tw:space-y-2">
+                  <label htmlFor="block" className="tw:block tw:text-sm tw:font-semibold">Bloco</label>
+                  <Input
+                    id="block"
+                    name="block"
+                    className="tw:h-11"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder={t("Login.Block")}
+                    value={block}
+                    onChange={(e) => setBlock(e.target.value.replace(/\D/g, ""))}
+                    onBlur={() => {
+                      const num = Number.parseInt(block) || 1
+                      setBlock(num > 2 ? "2" : num < 1 ? "1" : num.toString())
+                    }}
+                    required
+                  />
+                </div>
               </div>
-              <div className="login-password-wrap">
-                <input
-                  id="password"
-                  name="password"
-                  className="login-input"
-                  type={isPasswordVisible ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder={t("Login.Password")}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="login-password-toggle"
-                  onClick={() => setIsPasswordVisible((value) => !value)}
-                  aria-label={isPasswordVisible ? "Ocultar senha" : "Mostrar senha"}
-                >
-                  {isPasswordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+              <div className="tw:space-y-2">
+                <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
+                  <label htmlFor="password" className="tw:text-sm tw:font-semibold">Senha</label>
+                  <Button type="button" variant="link" size="sm" className="tw:h-auto tw:px-0 tw:py-0 tw:text-xs" onClick={() => navigate("/forgot-password")}>
+                    Esqueceu a senha?
+                  </Button>
+                </div>
+                <div className="tw:relative">
+                  <Input
+                    id="password"
+                    name="password"
+                    className="tw:h-11 tw:pr-12"
+                    type={isPasswordVisible ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder={t("Login.Password")}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="tw:absolute tw:right-1 tw:top-1/2 tw:-translate-y-1/2 tw:text-muted-foreground"
+                    onClick={() => setIsPasswordVisible((value) => !value)}
+                    aria-label={isPasswordVisible ? "Ocultar senha" : "Mostrar senha"}
+                    aria-pressed={isPasswordVisible}
+                    aria-controls="password"
+                  >
+                    {isPasswordVisible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  </Button>
+                </div>
               </div>
-            </div>
-
-            <button className="login-submit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <span className="login-submit-spinner" aria-hidden="true" />
-                  {/* {t("Login.SigningIn")} */}
-                  Entrando
-                </>
-              ) : (
-                // t("Login.SignIn")
-                "Entrar"
-              )}
-            </button>
-
-            {/* <div className="login-divider">
-              <span>Novo por aqui?</span>
-            </div> */}
-
-            {/* <button className="login-secondary" type="button" onClick={() => navigate("/signup")}>
-              Cadastrar novo condomínio
-            </button> */}
-          </form>
-        </AuthCard>
-
-        <p className="login-caption">Sistema de Gestao Condominial</p>
+              <Button className="tw:h-11 tw:w-full" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+                {isSubmitting && <Loader2 className="tw:animate-spin" aria-hidden="true" />}
+                {isSubmitting ? "Entrando" : "Entrar"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+        <p className="tw:m-0 tw:text-center tw:text-sm tw:text-muted-foreground">Sistema de Gestão Condominial</p>
       </div>
-    </div>
+    </section>
   )
 }

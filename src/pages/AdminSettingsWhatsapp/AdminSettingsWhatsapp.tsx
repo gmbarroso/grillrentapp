@@ -7,7 +7,6 @@ import { Link } from "react-router-dom"
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "../../components"
 import { useToast } from "../../context/ToastContext"
-import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
 import { fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
 import { FALLBACK_QR_SECONDS, parseOnboardingState, parseQrSeconds, resolveSettingsStage, type OnboardingSnapshot, type OnboardingStage } from "./onboardingState"
 import { styles as uiStyles } from "./AdminSettingsWhatsapp.styles"
@@ -48,14 +47,6 @@ const emptySettings: WhatsappSettingsView = {
   noticeGroupName: null,
 }
 
-const normalizeApiPath = (value: string): string => {
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value
-  }
-  const cleaned = value.startsWith("/") ? value : `/${value}`
-  return `${API_BASE_URL}${cleaned}`
-}
-
 const asDataUrl = (value?: string | null): string | null => {
   if (!value || typeof value !== "string") return null
   const trimmed = value.trim()
@@ -67,7 +58,6 @@ const asDataUrl = (value?: string | null): string | null => {
 
 const AdminSettingsWhatsapp = () => {
   const { showToast } = useToast()
-  const { organization } = useOrganizationSettings()
 
   const [settings, setSettings] = useState<WhatsappSettingsView>(emptySettings)
   const [groups, setGroups] = useState<GroupOption[]>([])
@@ -85,7 +75,6 @@ const AdminSettingsWhatsapp = () => {
 
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null)
   const [qrSecondsLeft, setQrSecondsLeft] = useState(FALLBACK_QR_SECONDS)
-  const [statusEndpoint, setStatusEndpoint] = useState<string | null>(null)
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false)
   const [stageError, setStageError] = useState<string | null>(null)
   const [groupSyncState, setGroupSyncState] = useState<GroupSyncState>("idle")
@@ -177,7 +166,7 @@ const AdminSettingsWhatsapp = () => {
   }, [stage, qrSecondsLeft])
 
   useEffect(() => {
-    if ((stage !== "qr_ready" && stage !== "connecting") || !statusEndpoint) return
+    if (stage !== "qr_ready" && stage !== "connecting") return
 
     let cancelled = false
     let timeout: number | undefined
@@ -191,7 +180,7 @@ const AdminSettingsWhatsapp = () => {
 
     const pollStatus = async () => {
       try {
-        const response = await fetchWithAuthHandling(statusEndpoint)
+        const response = await fetchWithAuthHandling(`${API_BASE_URL}/whatsapp/settings/onboarding/status`)
         if (!response.ok || cancelled) return
 
         const payload = (await response.json()) as OnboardingSnapshot
@@ -228,7 +217,7 @@ const AdminSettingsWhatsapp = () => {
           return
         }
 
-        const maybeQr = asDataUrl(payload.qrCode || payload.qrCodeBase64 || payload.qrcode)
+        const maybeQr = asDataUrl(payload.qr)
         if (maybeQr) {
           setQrCodeDataUrl(maybeQr)
           setQrSecondsLeft(parseQrSeconds(payload))
@@ -248,7 +237,7 @@ const AdminSettingsWhatsapp = () => {
         window.clearTimeout(timeout)
       }
     }
-  }, [stage, statusEndpoint])
+  }, [stage])
 
   const beginOnboarding = async () => {
     setStageError(null)
@@ -267,9 +256,8 @@ const AdminSettingsWhatsapp = () => {
       }
       const payload = (await response.json()) as OnboardingSnapshot
 
-      setStatusEndpoint(payload.statusEndpoint ? normalizeApiPath(payload.statusEndpoint) : `${API_BASE_URL}/whatsapp/settings/onboarding/status`)
       const parsedStage = parseOnboardingState(payload)
-      const parsedQr = asDataUrl(payload.qrCode || payload.qrCodeBase64 || payload.qrcode)
+      const parsedQr = asDataUrl(payload.qr)
 
       if (parsedQr) {
         setQrCodeDataUrl(parsedQr)
@@ -308,7 +296,7 @@ const AdminSettingsWhatsapp = () => {
       }
       const payload = (await response.json()) as OnboardingSnapshot
 
-      const parsedQr = asDataUrl(payload.qrCode || payload.qrCodeBase64 || payload.qrcode)
+      const parsedQr = asDataUrl(payload.qr)
       if (parsedQr) {
         setQrCodeDataUrl(parsedQr)
       }
@@ -400,7 +388,6 @@ const AdminSettingsWhatsapp = () => {
 
       showToast("WhatsApp desconectado com sucesso.", "success")
       setQrCodeDataUrl(null)
-      setStatusEndpoint(null)
       setGroups([])
       setSelectedGroupJid("")
       await loadSettings()
@@ -459,12 +446,6 @@ const AdminSettingsWhatsapp = () => {
             <Button variant="primary" onClick={beginOnboarding} isLoading={isStarting} loadingText="Preparando conexão..." fullWidth>
               Conectar WhatsApp
             </Button>
-
-            {organization?.slug ? (
-              <p className={uiStyles("wa-helper-text")}>
-                Instância gerada automaticamente a partir do slug da organização: <strong>{organization.slug}</strong>
-              </p>
-            ) : null}
           </>
         )}
 
@@ -472,7 +453,7 @@ const AdminSettingsWhatsapp = () => {
           <div className={uiStyles("wa-center-state")}>
             <span className={uiStyles("wa-loading-icon")}><Loader2 size={26} /></span>
             <h3>{stage === "creating_instance" ? "Preparando conexão..." : "Conectando WhatsApp..."}</h3>
-            <p className={uiStyles("wa-muted")}>Estamos preparando sua instância e aguardando o estado da conexão.</p>
+            <p className={uiStyles("wa-muted")}>Estamos preparando a conexão com seu WhatsApp.</p>
           </div>
         )}
 
@@ -521,7 +502,7 @@ const AdminSettingsWhatsapp = () => {
               <span><Check size={14} /></span>
               <div>
                 <h3>WhatsApp conectado!</h3>
-                <p className={uiStyles("wa-muted")}>Agora selecione o(s) grupo(s) que receberão os avisos do condomínio.</p>
+                <p className={uiStyles("wa-muted")}>Agora selecione o grupo que receberá os avisos do condomínio.</p>
               </div>
             </div>
 
@@ -533,21 +514,20 @@ const AdminSettingsWhatsapp = () => {
                   <AlertTriangle size={14} />
                   Nenhum grupo encontrado. Verifique se o WhatsApp está conectado e tente novamente.
                 </div>
-                <Button variant="secondary" onClick={() => void fetchGroups()} isLoading={isSyncingGroups} fullWidth>
+                <Button variant="secondary" onClick={() => void loadSettings()} disabled={isLoading} fullWidth>
                   <RefreshCcw size={14} />
                   Tentar novamente
                 </Button>
               </>
             ) : (
-              <div className={uiStyles("wa-group-list")} role="radiogroup" aria-label="Selecionar grupo de avisos">
+              <div className={uiStyles("wa-group-list")} role="group" aria-label="Selecionar grupo de avisos">
                 {groups.map((group) => {
                   const isSelected = selectedGroupJid === group.groupJid
                   return (
                     <UiButton variant="ghost"
                       key={group.groupJid}
                       type="button"
-                      role="radio"
-                      aria-checked={isSelected}
+                      aria-pressed={isSelected}
                       className={uiStyles(`wa-group-option ${isSelected ? "selected" : ""}`.trim())}
                       onClick={() => setSelectedGroupJid(group.groupJid)}
                     >

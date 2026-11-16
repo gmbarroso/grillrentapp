@@ -109,3 +109,29 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 ## Contact
 
 If you have any questions or suggestions, feel free to reach out to the project maintainer at [barroso.guilherme@gmail.com].
+
+## Seu.Zé login pilot: Tailwind + shadcn/ui
+
+The Seu.Zé frontend lives in `grillrentapp_v2`, including `/login`.
+The sibling `grillrentapp` is the older Chácara Sacopã frontend.
+
+The login uses Button, Input and Card from the official shadcn/ui
+`new-york-v4` registry, adapted to the Tailwind v4 `tw:` prefix and local
+imports. Shared components live in `src/components/ui`, configured by
+`components.json`. `src/lib/utils.ts` merges prefixed utility classes.
+
+`src/tailwind.css` maps component colors and radii to the existing variables
+in `src/global.css` and `src/variables.css`. Dark mode follows the existing
+`data-theme` attribute, including the system theme setting. Global Preflight
+is omitted; required defaults apply only inside `.shadcn-pilot` so other
+screens retain their CSS. BrandMark and authentication logic are preserved.
+
+Run each service in a separate terminal using the current local configuration:
+
+- `grillrentapi`: `npm run start:dev` (port 3000).
+- `grillrentbff_v2`: `npm run start:dev` (port 3001, API_URL points to 3000).
+- `grillrentapp_v2`: `npm run dev` (port 5173, REACT_APP_BFF_URL points to 3001).
+
+Open `http://localhost:5173/login`. Verify mobile widths, light/dark/system
+themes, password visibility, forgot-password navigation, and submission states
+before migrating further screens.

@@ -45,6 +45,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 const COOKIE_SESSION_TOKEN = "cookie-session"
+const PUBLIC_AUTH_PATHS = new Set(["/login", "/signup", "/forgot-password", "/reset-password"])
 const PROFILE_BEARER_FALLBACK_ENABLED = (process.env.REACT_APP_AUTH_PROFILE_BEARER_FALLBACK ?? "true").toLowerCase() !== "false"
 const defaultOnboardingState: OnboardingFlags = {
   mustProvideEmail: false,
@@ -71,7 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const redirectToLogin = useCallback(() => {
     if (typeof window === "undefined") return
-    if (window.location.pathname !== "/login") {
+    if (!PUBLIC_AUTH_PATHS.has(window.location.pathname)) {
       window.location.replace("/login")
     }
   }, [])
@@ -121,7 +122,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (!isUserLoading && userError) {
       if (loginInFlightRef.current) return
-      if (window.location.pathname !== "/login") {
+      if (!PUBLIC_AUTH_PATHS.has(window.location.pathname)) {
         handleUnauthorized()
       }
       setIsAuthResolved(true)

@@ -12,6 +12,9 @@
   --accent-warning: #f59e0b;
   --accent-danger: #ef4444;
   --text-on-accent: #ffffff;
+  --surface-brand: #0d2f73;
+  --text-on-brand: #eef3ff;
+  --accent-brand-highlight: #6fe09f;
 
   --sidebar-width-expanded: 236px;
   --sidebar-width-collapsed: 72px;
@@ -33,6 +36,9 @@
   --accent-warning: #f4c35b;
   --accent-danger: #fb7185;
   --text-on-accent: #ffffff;
+  --surface-brand: #0a1d44;
+  --text-on-brand: #eef3ff;
+  --accent-brand-highlight: #6fe09f;
 }
 
 *,

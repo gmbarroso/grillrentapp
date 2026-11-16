@@ -194,6 +194,12 @@ export default function LoginScreen() {
             </form>
           </CardContent>
         </Card>
+        <div className="tw:flex tw:w-full tw:max-w-[420px] tw:flex-col tw:items-center tw:gap-2 tw:text-center">
+          <p className="tw:m-0 tw:text-sm tw:text-muted-foreground">É síndico ou administrador e ainda não tem acesso?</p>
+          <Button type="button" variant="outline" className="tw:h-11 tw:w-full" onClick={() => navigate("/signup")}>
+            Cadastrar meu condomínio
+          </Button>
+        </div>
         <p className="tw:m-0 tw:text-center tw:text-sm tw:text-muted-foreground">Sistema de Gestão Condominial</p>
       </div>
     </section>

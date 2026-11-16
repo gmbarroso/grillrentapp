@@ -25,7 +25,7 @@ export const styles = createStyles({
     "tw:border tw:border-solid tw:border-border tw:rounded-xl tw:bg-secondary tw:p-[0.6rem_0.75rem] tw:flex",
     "tw:flex-col tw:gap-[0.35rem] tw:[&_p]:m-0 tw:[&_p]:text-foreground tw:[&_p]:flex tw:[&_p]:items-center",
     "tw:[&_p]:gap-2 tw:[&_span]:w-[22px] tw:[&_span]:h-[22px] tw:[&_span]:rounded-full tw:[&_span]:inline-flex",
-    "tw:[&_span]:items-center tw:[&_span]:justify-center tw:[&_span]:bg-secondary",
+    "tw:[&_span]:items-center tw:[&_span]:justify-center tw:[&_span]:bg-primary",
     "tw:[&_span]:text-primary-foreground tw:[&_span]:text-xs tw:[&_span]:font-bold",
     "tw:dark:[&_span]:bg-primary tw:dark:[&_span]:text-primary-foreground",
   ],
@@ -71,8 +71,7 @@ export const styles = createStyles({
   "wa-group-option": [
     "tw:border tw:border-solid tw:border-border tw:rounded-xl tw:bg-card tw:p-3 tw:grid",
     "tw:grid-cols-[auto_1fr_auto] tw:items-center tw:gap-[0.6rem] tw:text-left tw:cursor-pointer",
-    "tw:[&.selected]:border-border tw:[&.selected]:bg-card tw:max-[600.02px]:grid-cols-[auto_1fr]",
-    "tw:[&.selected]:border-primary tw:[&.selected]:bg-primary/10",
+    "tw:[&.selected]:border-primary tw:[&.selected]:bg-primary/10 tw:max-[600.02px]:grid-cols-[auto_1fr]",
   ],
   "wa-group-icon": [
     "tw:w-[34px] tw:h-[34px] tw:rounded-full tw:inline-flex tw:items-center tw:justify-center tw:bg-card",
@@ -82,7 +81,6 @@ export const styles = createStyles({
   "wa-group-meta": "tw:flex tw:flex-col tw:gap-[0.05rem] tw:[&_strong]:text-foreground tw:[&_small]:text-muted-foreground",
   "wa-radio": [
     "tw:w-[17px] tw:h-[17px] tw:rounded-full tw:border tw:border-solid tw:border-border tw:bg-transparent",
-    "tw:[&.checked]:border-border tw:[&.checked]:bg-secondary tw:[&.checked]:shadow-sm",
     "tw:max-[600.02px]:[justify-self:start] tw:max-[600.02px]:ml-[2.2rem]",
     "tw:[&.checked]:border-primary tw:[&.checked]:bg-primary tw:[&.checked]:shadow-[inset_0_0_0_3px_var(--surface-elevated)]",
   ],

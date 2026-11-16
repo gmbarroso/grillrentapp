@@ -3,15 +3,12 @@ export type OnboardingStage = "bootstrapping" | "idle" | "creating_instance" | "
 export interface OnboardingSnapshot {
   state?: string
   status?: string
-  qrCode?: string
-  qrCodeBase64?: string
-  qrcode?: string
+  qr?: string | null
+  maskedWhatsappNumber?: string | null
+  ttl?: number | null
   expiresInSeconds?: number
   ttlSeconds?: number
   qrExpiresInSeconds?: number
-  statusEndpoint?: string
-  maskedWhatsappNumber?: string | null
-  instanceName?: string
 }
 
 export const FALLBACK_QR_SECONDS = 59
@@ -30,7 +27,7 @@ export const parseOnboardingState = (payload?: Partial<OnboardingSnapshot> | nul
 }
 
 export const parseQrSeconds = (payload?: Partial<OnboardingSnapshot> | null): number => {
-  const possible = [payload?.expiresInSeconds, payload?.ttlSeconds, payload?.qrExpiresInSeconds]
+  const possible = [payload?.ttl, payload?.expiresInSeconds, payload?.ttlSeconds, payload?.qrExpiresInSeconds]
   const parsed = possible
     .map((value) => Number(value))
     .find((value) => Number.isFinite(value) && value > 0)

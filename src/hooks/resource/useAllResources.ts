@@ -9,7 +9,7 @@ export function useAllResources(_token: string) {
     return fetchWithAuthHandling(url)
       .then((res) => {
         if (!res.ok) {
-          throw new Error("Failed to fetch resources")
+          throw new Error("Não foi possível carregar os recursos")
         }
         const data = res.json()
         logApiResponse(url, res.status)
@@ -33,7 +33,7 @@ export function useAllResources(_token: string) {
           .then((res) => {
             logApiResponse(endpoint, res.status)
             if (!res.ok) {
-              throw new Error("Failed to fetch resources")
+              throw new Error("Não foi possível carregar os recursos")
             }
             return res.json()
           })

@@ -1,111 +1,119 @@
-# Grill Rent App
+# Seu.Zé — Gestão Condominial
 
-Grill Rent App is a web application that allows users to rent grills and tennis courts in a residential complex. It provides an easy-to-use interface for residents to book amenities and manage their reservations.
+O `grillrentapp_v2` é o aplicativo web do Seu.Zé. Moradores podem reservar
+espaços, acompanhar avisos e falar com a administração. Administradores também
+podem gerenciar moradores, recursos, reservas, mensagens e configurações.
 
-## Features
+O projeto irmão `grillrentapp` contém a versão antiga da Chácara Sacopã.
 
-- User authentication (login/logout)
-- Booking system for grills and tennis courts
-- Calendar view for available dates
-- User profile management
-- Responsive design for mobile and desktop use
-- Multi-language support (English, Spanish, Portuguese)
-- Role-based access control (admin and resident roles)
-- Toast notifications for user feedback
+## Como executar localmente
 
-## Technologies Used
+Use Node.js 22.12 ou superior. Abra um terminal para cada serviço:
 
-- React 18
-- TypeScript
-- Vite (for build tooling)
-- React Router (for navigation)
-- i18next (for internationalization)
-- SWR (for data fetching)
-- CSS Modules (for styling)
-- Lucide React (for icons)
-- Prettier (for code formatting)
-
-## Project Structure
-
-The project follows a component-based architecture:
-
-- `src/components`: Reusable UI components
-- `src/pages`: Main page components
-- `src/hooks`: Custom React hooks
-- `src/context`: React context providers
-- `src/types`: TypeScript type definitions
-- `src/locales`: Translation files
-- `src/styles`: Global styles and variables
-
-Key components include:
-- `Header`: Navigation and user info
-- `Footer`: Copyright and social links
-- `BookingSection`: For creating new bookings
-- `BookingList`: Displays and manages existing bookings
-- `Calendar`: Date selection for bookings
-- `LoginScreen`: User authentication
-- `Profile`: User profile management
-
-## Prerequisites
-
-Before you begin, ensure you have met the following requirements:
-
-- Node.js 20.x or later
-- npm 9.x or later
-
-## Installation
-
-1. Clone the repository:
-   ```sh
-   git clone https://github.com/gmbarroso/grillrentapp.git
-   cd grillrentapp
-   ```
-
-2. Install dependencies:
-   ```sh
-   npm install
-   ```
-
-3. Create a `.env` file in the root directory and add your environment variables:
-   ```env
-   REACT_APP_BFF_URL=https://grillrentbff.up.railway.app
-   REACT_APP_BFF_URL_STAGING=https://grillrentbffv2-staging.up.railway.app
-   REACT_APP_ENVIRONMENT=production
-   ```
-
-4. Start the development server:
-   ```sh
-   npm run dev
-   ```
-
-## Usage
-
-1. Open your browser and navigate to `http://localhost:5173/login`.
-2. Register a new account or log in with an existing account.
-3. Navigate to the booking section to create a new booking.
-4. View and manage your bookings in the booking list.
-
-## Running Tests
-
-To run tests, use the following command:
-```sh
-npm test
+```bash
+cd ~/Desktop/Projects/grillrentapi
+npm run start:dev
 ```
 
-## Contributing
+```bash
+cd ~/Desktop/Projects/grillrentbff_v2
+npm run start:dev
+```
 
-Contributions are welcome! Please follow these steps to contribute:
+```bash
+cd ~/Desktop/Projects/grillrentapp_v2
+npm install
+npm run dev
+```
 
-1. Fork the repository.
-2. Create a new branch (`git checkout -b feature/your-feature`).
-3. Make your changes and commit them (`git commit -m 'Add some feature'`).
-4. Push to the branch (`git push origin feature/your-feature`).
-5. Open a pull request.
+Abra `http://localhost:5173/login`, ou a porta indicada pelo Vite.
 
-## License
+Na configuração local atual, a API usa a porta 3000, o BFF usa a porta 3001 e o
+aplicativo usa a porta 5173. A API e o BFF precisam acessar os bancos definidos
+em seus respectivos arquivos `.env`.
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+No `.env` do aplicativo, use:
 
-## Contact
+```env
+NODE_ENV=development
+REACT_APP_ENVIRONMENT=local
+REACT_APP_BFF_URL=http://localhost:3001
+```
 
-If you have any questions or suggestions, feel free to reach out to the project maintainer at [barroso.guilherme@gmail.com].
+Depois de alterar o `.env`, reinicie o Vite.
+
+## Funcionalidades
+
+- Autenticação, recuperação de senha e configuração de primeiro acesso.
+- Reservas de espaços por hora ou por dia inteiro.
+- Avisos do condomínio e acompanhamento de leitura.
+- Perfil do morador e alteração de senha.
+- Contato com a administração, com anexos de imagem.
+- Administração de moradores, recursos, reservas, avisos e mensagens.
+- Identidade do condomínio, integração com WhatsApp e entrega de e-mails.
+- Temas claro, escuro e automático, com navegação adaptada ao celular.
+
+## Idioma
+
+O padrão é português do Brasil (`pt-BR`), definido em `src/i18n.ts` e no HTML.
+O idioma do navegador e preferências antigas salvas não substituem esse padrão.
+As traduções da interface ficam em `src/locales/pt/translation.json`.
+Os catálogos de inglês e espanhol continuam disponíveis para uso explícito.
+Datas, horários e nomes dos meses seguem o padrão brasileiro; as reservas usam
+o fuso `America/Sao_Paulo`.
+
+## Tecnologias
+
+React 18, TypeScript, Vite, React Router, i18next, SWR, Tailwind CSS, shadcn/ui
+e ícones Lucide React.
+
+## Organização do código
+
+- `src/pages`: páginas de moradores e administração.
+- `src/components`: componentes visuais compartilhados.
+- `src/components/ui`: componentes base do shadcn e controles compatíveis.
+- `src/hooks`: consultas e operações com a API.
+- `src/context`: autenticação, tema, carregamento e notificações.
+- `src/types`: tipos compartilhados.
+- `src/locales`: catálogos de tradução.
+- `src/lib/styles.ts`: composição das receitas de classes Tailwind.
+- `src/global.css` e `src/variables.css`: variáveis e padrões globais.
+- `src/tailwind.css`: integração das variáveis com os componentes.
+- `src/index.css`: fontes, tipografia e importações globais.
+
+## Padrão visual
+
+Todas as páginas usam Tailwind v4 com o prefixo `tw:`. Os componentes base
+incluem botão, campo de texto, cartão, indicador, diálogo, tabela, área de
+texto, dica de ajuda e esqueleto de carregamento. O código do shadcn foi
+adaptado do registro oficial `new-york-v4`.
+
+Os adaptadores Button, Modal, Drawer, AuthCard, Tooltip e Skeleton preservam as
+APIs utilizadas pelos formulários e fluxos existentes. NativeSelect mantém os
+eventos nativos dos campos de seleção.
+
+Os arquivos `*.styles.ts` guardam receitas reutilizáveis de layout e estados.
+Use componentes e variantes para novos controles e classes semânticas como
+`tw:bg-card`, `tw:text-muted-foreground` e `tw:border-border` para aparência.
+Posições medidas em tempo de execução continuam usando estilos dinâmicos.
+
+Não há folhas CSS por página ou componente. Os quatro CSS globais concentram
+as variáveis, fontes, padrões de elementos e importações do Tailwind. Os
+padrões de elementos se aplicam ao conteúdo e aos portais por meio da classe
+`.shadcn-pilot`, sem ativar o reset global Preflight.
+
+## Validação
+
+```bash
+npm run build
+npm test -- --run
+```
+
+Ao alterar componentes compartilhados, revise os temas claro e escuro, a
+navegação no celular, o foco do teclado nos diálogos, a validação de
+formulários, o envio de imagens e a confirmação de reservas.
+
+## Licença e contato
+
+Consulte o arquivo de licença do repositório, quando disponível.
+Contato do projeto: [Guilherme Barroso](mailto:barroso.guilherme@gmail.com).

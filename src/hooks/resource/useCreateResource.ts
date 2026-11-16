@@ -39,7 +39,7 @@ export function useCreateResource(_token: string) {
       logApiResponse(endpoint, response.status, data)
 
       if (!response.ok) {
-        throw new Error(data?.message || "Failed to create resource")
+        throw new Error(data?.message || "Não foi possível criar o recurso")
       }
 
       return data

@@ -1,10 +1,13 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Badge as UiBadge } from "../../components/ui/badge"
+import { Input as UiInput } from "../../components/ui/input"
 import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "../../components"
 import { useAuth } from "../../context/AuthContext"
 import { useToast } from "../../context/ToastContext"
 import { extractApiErrorMessage, fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
-import "../OnboardingEmail/OnboardingFlow.css"
+import { styles as uiStyles } from "../OnboardingEmail/OnboardingFlow.styles"
 
 const API_BASE_URL = getApiBaseUrl()
 
@@ -26,7 +29,7 @@ export default function OnboardingVerifyEmail() {
       })
 
       if (!response.ok) {
-        const message = await extractApiErrorMessage(response, `Falha ao verificar e-mail de onboarding (${response.status})`)
+        const message = await extractApiErrorMessage(response, `Falha ao verificar o e-mail de primeiro acesso (${response.status})`)
         throw new Error(message)
       }
 
@@ -35,33 +38,33 @@ export default function OnboardingVerifyEmail() {
       navigate("/onboarding/change-password")
     } catch (error) {
       console.error(handleApiError(error, "/users/onboarding/verify"))
-      showToast(error instanceof Error ? error.message : "Falha na verificação de e-mail. Confira o token e tente novamente.", "error")
+      showToast(error instanceof Error ? error.message : "Falha na verificação de e-mail. Confira o código e tente novamente.", "error")
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <div className="onboarding-page">
-      <section className="onboarding-card">
-        <span className="onboarding-chip">Passo 2</span>
+    <div className={uiStyles("onboarding-page")}>
+      <UiCard as="section" className={uiStyles("onboarding-card")}>
+        <UiBadge variant="outline" className={uiStyles("onboarding-chip")}>Passo 2</UiBadge>
         <h1>Verifique seu e-mail</h1>
-        <p>Cole o token de verificação que você recebeu.</p>
+        <p>Cole o código de verificação que você recebeu.</p>
 
-        <form className="onboarding-form" onSubmit={verifyEmail}>
+        <form className={uiStyles("onboarding-form")} onSubmit={verifyEmail}>
           <label htmlFor="onboarding-email-token">
-            Token de verificação
-            <input
+            Código de verificação
+            <UiInput
               id="onboarding-email-token"
               type="text"
               value={token}
               onChange={(event) => setToken(event.target.value)}
-              placeholder="Cole o token"
+              placeholder="Cole o código"
               required
             />
           </label>
 
-          <div className="onboarding-actions">
+          <div className={uiStyles("onboarding-actions")}>
             <Button type="button" variant="secondary" onClick={() => navigate("/onboarding/email")} disabled={isSubmitting}>
               Voltar
             </Button>
@@ -70,7 +73,7 @@ export default function OnboardingVerifyEmail() {
             </Button>
           </div>
         </form>
-      </section>
+      </UiCard>
     </div>
   )
 }

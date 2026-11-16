@@ -1,14 +1,11 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Bell, CalendarDays } from "lucide-react"
+import { ArrowRight, Bell, CalendarDays, Loader2 } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../../context/AuthContext"
 import {
-  Button,
   DashboardHomeSkeleton,
-  Modal,
-  MyNextBookedDates,
   NoticeCarousel,
   QuickActionCard,
 } from "../../components"
@@ -18,7 +15,11 @@ import { isNoticeUnread, useNoticeUnreadState } from "../../hooks/notice/useNoti
 import { useToast } from "../../context/ToastContext"
 import { extractApiErrorMessage, fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
 import { compareBookingStartAsc, isBookingForCurrentUser, isUpcomingBooking } from "../../utils/booking-visibility"
-import "./Home.css"
+import { Button } from "../../components/ui/button"
+import { Badge } from "../../components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog"
+import DashboardBookings from "./DashboardBookings"
 
 const API_BASE_URL = getApiBaseUrl()
 const CURRENT_FIRST_ACCESS_TOUR_VERSION = 4
@@ -61,7 +62,7 @@ const FIRST_ACCESS_TOUR_STEPS = [
   },
   {
     title: "Avisos e comunicação",
-    description: "Veja avisos recentes no dashboard e acesse Contato para falar com a administração.",
+    description: "Veja avisos recentes no painel e acesse Contato para falar com a administração.",
     anchor: "notices",
   },
   {
@@ -71,7 +72,7 @@ const FIRST_ACCESS_TOUR_STEPS = [
     previewRoute: "/mybookeddates",
   },
   {
-    title: "Página Perfil",
+    title: "Página de perfil",
     description: "Em /profile você atualiza nome e email, altera senha e pode repetir o tour de boas-vindas.",
     anchor: null,
     previewRoute: "/profile",
@@ -90,7 +91,7 @@ const FIRST_ACCESS_TOUR_STEPS = [
 ] as const satisfies readonly FirstAccessTourStep[]
 
 const Home = () => {
-  const { user, token, onboarding, tour, refreshProfile } = useAuth()
+  const { user, onboarding, tour, refreshProfile } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const { showToast } = useToast()
@@ -107,7 +108,7 @@ const Home = () => {
     isLoading: isLoadingBookings,
     isError: bookingsError,
   } = useAllBookings({ initialLimit: 200 })
-  const { notices, isLoading: isLoadingNotices, isError: noticesError } = useAllNotices(token || "cookie-session")
+  const { notices, isLoading: isLoadingNotices, isError: noticesError } = useAllNotices()
   const { lastSeenNoticesAt } = useNoticeUnreadState()
 
   useEffect(() => {
@@ -174,7 +175,7 @@ const Home = () => {
 
   const isLoadingDashboard = isLoadingBookings || isLoadingNotices
   const isLastTourStep = tourStepIndex === FIRST_ACCESS_TOUR_STEPS.length - 1
-  const currentTourStep = FIRST_ACCESS_TOUR_STEPS[tourStepIndex]
+  const currentTourStep: FirstAccessTourStep = FIRST_ACCESS_TOUR_STEPS[tourStepIndex]
   const isTourCalloutStep = isTourOpen && tourStepIndex > 0
   const hasTourAnchor = currentTourStep.anchor !== null
   const hasResolvedTourAnchor = hasTourAnchor && Boolean(tourAnchorRect)
@@ -301,7 +302,7 @@ const Home = () => {
     }
     setTourStepIndex((prev) => {
       const nextIndex = prev + 1
-      const nextStep = FIRST_ACCESS_TOUR_STEPS[nextIndex]
+      const nextStep: FirstAccessTourStep | undefined = FIRST_ACCESS_TOUR_STEPS[nextIndex]
       if (nextStep?.previewRoute) {
         navigate(`${nextStep.previewRoute}?startTour=1&tourStep=${nextIndex}`)
         return prev
@@ -313,7 +314,7 @@ const Home = () => {
   const handleBackTour = () => {
     setTourStepIndex((prev) => {
       const prevIndex = Math.max(prev - 1, 0)
-      const prevStep = FIRST_ACCESS_TOUR_STEPS[prevIndex]
+      const prevStep: FirstAccessTourStep | undefined = FIRST_ACCESS_TOUR_STEPS[prevIndex]
       if (prevStep?.previewRoute) {
         navigate(`${prevStep.previewRoute}?startTour=1&tourStep=${prevIndex}`)
         return prev
@@ -322,131 +323,89 @@ const Home = () => {
     })
   }
 
+  if (isLoadingDashboard) return <DashboardHomeSkeleton />
+
+  const tourProgress = <Badge variant="secondary">Tour {tourStepIndex + 1}/{FIRST_ACCESS_TOUR_STEPS.length}</Badge>
+  const advanceLabel = isLastTourStep ? "Concluir tour" : "Próximo"
+  const advanceContent = isPersistingTour ? <><Loader2 className="tw:animate-spin" aria-hidden="true" /> Salvando...</> : advanceLabel
+
   return (
-    isLoadingDashboard ? (
-      <DashboardHomeSkeleton />
-    ) : (
-      <div className="dashboard-home">
-        <header className="dashboard-home-hero">
-          <div>
-            <h2>Bem-vindo, {user?.name}</h2>
-            <p>
-              Apt {user?.apartment} - Bloco {user?.block}
-            </p>
-          </div>
-        </header>
-
-        <div className="dashboard-home-actions">
-          <div className="dashboard-tour-target" ref={newReservationCardRef}>
-            <QuickActionCard title="Nova Reserva" subtitle="Agendar quadra ou churrasqueira" to="/mybookeddates" icon={CalendarDays} />
-          </div>
-          <div className="dashboard-tour-target" ref={noticesCardRef}>
-            <QuickActionCard title="Avisos" subtitle={`${recentNotices.length} avisos recentes`} to="/notices" icon={Bell} tone="yellow" />
-          </div>
+    <div className="shadcn-pilot tw:flex tw:min-w-0 tw:flex-col tw:gap-6">
+      <header className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-3">
+        <div className="tw:space-y-1">
+          <h2 className="tw:text-2xl tw:font-semibold tw:tracking-tight">Bem-vindo, {user?.name}</h2>
+          <p className="tw:text-sm tw:text-muted-foreground">Apt {user?.apartment} - Bloco {user?.block}</p>
         </div>
+      </header>
 
-        <div className="dashboard-tour-target" ref={nextBookingsRef}>
-          <MyNextBookedDates
-            id="reservas"
-            bookings={upcomingBookings}
-            title="Minhas próximas reservas"
-            headingLevel="h3"
-            actionLabel="Minhas reservas →"
-            onActionClick={() => navigate("/mybookeddates")}
-            emptyMessage="Você não tem reservas."
-          />
+      <div className="tw:grid tw:grid-cols-1 tw:gap-4 tw:min-[901px]:grid-cols-2">
+        <div className="tw:relative tw:min-w-0" ref={newReservationCardRef}>
+          <QuickActionCard title="Nova Reserva" subtitle="Agendar quadra ou churrasqueira" to="/mybookeddates" icon={CalendarDays} />
         </div>
-
-        <section className="dashboard-section">
-          <header>
-            <h3>Avisos Recentes</h3>
-            <button type="button" onClick={() => navigate("/notices")}>
-              Ver todos →
-            </button>
-          </header>
-
-          <div className="dashboard-notice-list">
-            {recentNotices.length > 0 ? (
-              <NoticeCarousel notices={recentNotices} unreadNoticeIds={unreadRecentNoticeIds} />
-            ) : (
-              <p className="dashboard-empty-message">Não há avisos recentes.</p>
-            )}
-          </div>
-        </section>
-
-        <Modal isOpen={isTourOpen && tourStepIndex === 0} onClose={() => void persistTourCompletion()}>
-          <div className="first-access-tour">
-            <span className="first-access-tour-chip">
-              Tour {tourStepIndex + 1}/{FIRST_ACCESS_TOUR_STEPS.length}
-            </span>
-            <h2>{currentTourStep.title}</h2>
-            <p>{currentTourStep.description}</p>
-            <div className="first-access-tour-actions">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={handleBackTour}
-                disabled={tourStepIndex === 0 || isPersistingTour}
-              >
-                Voltar
-              </Button>
-              <Button
-                type="button"
-                onClick={handleAdvanceTour}
-                isLoading={isPersistingTour}
-                loadingText="Salvando..."
-              >
-                {isLastTourStep ? "Concluir tour" : "Próximo"}
-              </Button>
-            </div>
-          </div>
-        </Modal>
-
-        {isTourCalloutStep ? (
-          <div className="tour-callout-overlay" role="presentation">
-            {hasResolvedTourAnchor && tourHighlightStyle ? <div className="tour-highlight" style={tourHighlightStyle} /> : null}
-            <div
-              className={`tour-callout ${
-                hasResolvedTourAnchor ? `tour-callout-arrow-${tourCalloutPosition.placement}` : "tour-callout-no-anchor"
-              }`.trim()}
-              style={tourCalloutPosition.style}
-            >
-              <span className="first-access-tour-chip">
-                Tour {tourStepIndex + 1}/{FIRST_ACCESS_TOUR_STEPS.length}
-              </span>
-              <h2>{currentTourStep.title}</h2>
-              <p>{currentTourStep.description}</p>
-              <div className="first-access-tour-actions">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={handleBackTour}
-                  disabled={isPersistingTour}
-                >
-                  Voltar
-                </Button>
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={() => void persistTourCompletion()}
-                  disabled={isPersistingTour}
-                >
-                  Pular tour
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleAdvanceTour}
-                  isLoading={isPersistingTour}
-                  loadingText="Salvando..."
-                >
-                  {isLastTourStep ? "Concluir tour" : "Próximo"}
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : null}
+        <div className="tw:relative tw:min-w-0" ref={noticesCardRef}>
+          <QuickActionCard title="Avisos" subtitle={`${recentNotices.length} avisos recentes`} to="/notices" icon={Bell} tone="yellow" />
+        </div>
       </div>
-    )
+
+      <div className="tw:relative tw:min-w-0" ref={nextBookingsRef}>
+        <DashboardBookings bookings={upcomingBookings} onViewBookings={() => navigate("/mybookeddates")} />
+      </div>
+
+      <Card className="tw:min-w-0">
+        <CardHeader className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+          <CardTitle><h3 className="tw:text-lg tw:font-semibold">Avisos Recentes</h3></CardTitle>
+          <Button type="button" variant="ghost" size="sm" className="tw:text-primary" onClick={() => navigate("/notices")}>
+            Ver todos <ArrowRight aria-hidden="true" />
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {recentNotices.length > 0 ? (
+            <NoticeCarousel notices={recentNotices} unreadNoticeIds={unreadRecentNoticeIds} />
+          ) : (
+            <div className="tw:flex tw:flex-col tw:items-center tw:gap-3 tw:rounded-lg tw:border tw:border-dashed tw:border-border tw:py-8 tw:text-center">
+              <Bell className="tw:size-7 tw:text-muted-foreground" aria-hidden="true" />
+              <p className="tw:text-sm tw:text-muted-foreground">Não há avisos recentes.</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog open={isTourOpen && tourStepIndex === 0} onOpenChange={(open) => { if (!open) void persistTourCompletion() }}>
+        <DialogContent>
+          <DialogHeader className="tw:gap-4 tw:text-left">
+            {tourProgress}
+            <DialogTitle>{currentTourStep.title}</DialogTitle>
+            <DialogDescription>{currentTourStep.description}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="secondary" onClick={handleBackTour} disabled={tourStepIndex === 0 || isPersistingTour}>Voltar</Button>
+            <Button type="button" onClick={handleAdvanceTour} disabled={isPersistingTour}>{advanceContent}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {isTourCalloutStep && (
+        <div className="tw:fixed tw:inset-0 tw:z-[1100] tw:bg-black/45" role="presentation">
+          {hasResolvedTourAnchor && tourHighlightStyle && <div className="tw:pointer-events-none tw:fixed tw:rounded-xl tw:shadow-xl tw:ring-[3px] tw:ring-ring" style={tourHighlightStyle} />}
+          <Card
+            className="tw:fixed tw:gap-4 tw:p-5 tw:shadow-xl"
+            style={tourCalloutPosition.style}
+            role="dialog"
+            aria-labelledby="tour-callout-title"
+            aria-describedby="tour-callout-description"
+          >
+            {tourProgress}
+            <h2 id="tour-callout-title" className="tw:text-lg tw:font-semibold">{currentTourStep.title}</h2>
+            <p id="tour-callout-description" className="tw:text-sm tw:text-muted-foreground">{currentTourStep.description}</p>
+            <div className="tw:flex tw:flex-col tw:gap-2 tw:sm:flex-row tw:sm:flex-wrap tw:sm:justify-between">
+              <Button type="button" variant="secondary" size="sm" onClick={handleBackTour} disabled={isPersistingTour}>Voltar</Button>
+              <Button type="button" variant="link" size="sm" onClick={() => void persistTourCompletion()} disabled={isPersistingTour}>Pular tour</Button>
+              <Button type="button" size="sm" onClick={handleAdvanceTour} disabled={isPersistingTour}>{advanceContent}</Button>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
   )
 }
 

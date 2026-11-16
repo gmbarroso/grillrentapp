@@ -1,9 +1,11 @@
 "use client"
 
+import { Button as UiButton } from "../ui/button"
+
 import type React from "react"
 import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
-import "./Toast.css"
+import { styles as uiStyles } from "./Toast.styles"
 
 interface ToastProps {
   message: string
@@ -27,11 +29,11 @@ const Toast: React.FC<ToastProps> = ({ message, type, duration = 3000, onClose }
   if (!isVisible) return null
 
   return createPortal(
-    <div className={`toast ${type === "success" ? "toast-success" : "toast-error"}`}>
-      <span className="toast-message">{message}</span>
-      <button className="toast-close" onClick={() => setIsVisible(false)}>
+    <div role="alert" className={uiStyles(`shadcn-pilot toast ${type === "success" ? "toast-success" : "toast-error"}`)}>
+      <span className={uiStyles("toast-message")}>{message}</span>
+      <UiButton variant="ghost" size="icon-sm" className={uiStyles("toast-close")} aria-label="Fechar notificação" onClick={() => { setIsVisible(false); onClose() }}>
         ×
-      </button>
+      </UiButton>
     </div>,
     document.body,
   )

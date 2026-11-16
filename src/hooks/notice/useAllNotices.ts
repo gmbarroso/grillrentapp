@@ -15,7 +15,7 @@ interface NoticesResponse {
   lastPage: number
 }
 
-export function useAllNotices(token: string) {
+export function useAllNotices() {
   const [currentPage, setCurrentPage] = useState(1)
   const [currentLimit, setCurrentLimit] = useState(10)
   const [currentSort, setCurrentSort] = useState("createdAt")
@@ -28,7 +28,7 @@ export function useAllNotices(token: string) {
       try {
         const res = await authenticatedFetch(url)
         if (!res.ok) {
-          throw new Error("Failed to fetch notices")
+          throw new Error("Não foi possível carregar os avisos")
         }
         const data = await res.json()
         logApiResponse(url, res.status, { count: data?.data?.length || 0 })

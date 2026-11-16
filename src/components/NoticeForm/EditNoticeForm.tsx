@@ -1,5 +1,8 @@
 "use client"
 
+import { Input as UiInput } from "../ui/input"
+import { Textarea as UiTextarea } from "../ui/textarea"
+
 import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { Bell } from "lucide-react"
@@ -8,7 +11,7 @@ import { useNoticeConstraints } from "../../hooks/notice/useNoticeConstraints"
 import { useToast } from "../../context/ToastContext"
 import { Button } from "../"
 import type { Notice } from "../../types"
-import "./NoticeForm.css"
+import { styles as uiStyles } from "./NoticeForm.styles"
 import { useLoading } from "../../context/LoadingContext"
 
 interface EditNoticeFormProps {
@@ -95,15 +98,15 @@ const EditNoticeForm: React.FC<EditNoticeFormProps> = ({ notice, onNoticeUpdated
   }
 
   return (
-    <form className="notice-compose-form" onSubmit={handleSubmit}>
-      <header className="notice-compose-header">
+    <form className={uiStyles("notice-compose-form")} onSubmit={handleSubmit}>
+      <header className={uiStyles("notice-compose-header")}>
         <Bell size={16} />
         <h3>Editar Aviso</h3>
       </header>
 
-      <div className="notice-compose-group">
+      <div className={uiStyles("notice-compose-group")}>
         <label htmlFor="edit-notice-title">Título</label>
-        <input
+        <UiInput
           id="edit-notice-title"
           type="text"
           value={title}
@@ -114,9 +117,9 @@ const EditNoticeForm: React.FC<EditNoticeFormProps> = ({ notice, onNoticeUpdated
         />
       </div>
 
-      <div className="notice-compose-group">
+      <div className={uiStyles("notice-compose-group")}>
         <label htmlFor="edit-notice-subtitle">Subtítulo (opcional)</label>
-        <input
+        <UiInput
           id="edit-notice-subtitle"
           type="text"
           value={subtitle}
@@ -126,9 +129,9 @@ const EditNoticeForm: React.FC<EditNoticeFormProps> = ({ notice, onNoticeUpdated
         />
       </div>
 
-      <div className="notice-compose-group">
+      <div className={uiStyles("notice-compose-group")}>
         <label htmlFor="edit-notice-content">Conteúdo</label>
-        <textarea
+        <UiTextarea
           id="edit-notice-content"
           value={content}
           onChange={(e) => handleContentChange(e.target.value)}
@@ -138,11 +141,11 @@ const EditNoticeForm: React.FC<EditNoticeFormProps> = ({ notice, onNoticeUpdated
           maxLength={contentMaxLength}
         />
         {content.length >= contentMaxLength ? (
-          <small className="notice-compose-limit-info">*Limite de {contentMaxLength} de caracteres atingido.</small>
+          <small className={uiStyles("notice-compose-limit-info")}>*Limite de {contentMaxLength} de caracteres atingido.</small>
         ) : null}
       </div>
 
-      <footer className="notice-compose-actions">
+      <footer className={uiStyles("notice-compose-actions")}>
         <Button
           variant="secondary"
           type="button"

@@ -1,5 +1,8 @@
 "use client"
 
+import { Card as UiCard } from "../../components/ui/card"
+import { Input as UiInput } from "../../components/ui/input"
+
 import type React from "react"
 import { useState, useEffect } from "react"
 import { Mail, UserRound, Building2, Layers } from "lucide-react"
@@ -12,7 +15,7 @@ import { useLoading } from "../../context/LoadingContext"
 import { ProfilePageSkeleton, Button, TourPageHint } from "../../components"
 import { useToast } from "../../context/ToastContext"
 import { extractApiErrorMessage, fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
-import "./Profile.css"
+import { styles as uiStyles } from "./Profile.styles"
 
 const API_BASE_URL = getApiBaseUrl()
 
@@ -138,7 +141,7 @@ const Profile: React.FC = () => {
   const user = userResponse.user
 
   return (
-    <div className="profile-page">
+    <div className={uiStyles("profile-page")}>
       <TourPageHint
         title="Perfil"
         description="Nesta pagina voce atualiza nome e email, pode alterar senha e repetir o tour de boas-vindas."
@@ -147,7 +150,7 @@ const Profile: React.FC = () => {
         backTo="/mybookeddates?startTour=1&tourStep=6"
         nextTo="/contact?startTour=1&tourStep=8"
       />
-      <section className="profile-card">
+      <UiCard as="section" className={uiStyles("profile-card")}>
         <header>
           <h2>
             <UserRound size={18} />
@@ -155,32 +158,32 @@ const Profile: React.FC = () => {
           </h2>
         </header>
 
-        <form onSubmit={handleSubmit} className="profile-form-v2">
+        <form onSubmit={handleSubmit} className={uiStyles("profile-form-v2")}>
           <label htmlFor="profile-name">Nome</label>
-          <div className="profile-input-wrap">
+          <div className={uiStyles("profile-input-wrap")}>
             <UserRound size={15} />
-            <input id="profile-name" type="text" value={name} onChange={handleNameChange} required />
+            <UiInput id="profile-name" type="text" value={name} onChange={handleNameChange} required />
           </div>
 
-          <label htmlFor="profile-email">Email</label>
-          <div className="profile-input-wrap">
+          <label htmlFor="profile-email">E-mail</label>
+          <div className={uiStyles("profile-input-wrap")}>
             <Mail size={15} />
-            <input id="profile-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <UiInput id="profile-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
-          <div className="profile-unit-row">
+          <div className={uiStyles("profile-unit-row")}>
             <div>
               <label htmlFor="profile-apartment">Apartamento</label>
-              <div className="profile-input-wrap readonly">
+              <div className={uiStyles("profile-input-wrap readonly")}>
                 <Building2 size={15} />
-                <input id="profile-apartment" type="text" value={user.apartment} disabled />
+                <UiInput id="profile-apartment" type="text" value={user.apartment} disabled />
               </div>
             </div>
 
             <div>
               <label htmlFor="profile-block">Bloco</label>
-              <div className="profile-input-wrap readonly">
+              <div className={uiStyles("profile-input-wrap readonly")}>
                 <Layers size={15} />
-                <input id="profile-block" type="text" value={user.block} disabled />
+                <UiInput id="profile-block" type="text" value={user.block} disabled />
               </div>
             </div>
           </div>
@@ -202,7 +205,7 @@ const Profile: React.FC = () => {
             Repetir tour de boas-vindas
           </Button>
         </form>
-      </section>
+      </UiCard>
     </div>
   )
 }

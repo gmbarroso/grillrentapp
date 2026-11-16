@@ -24,7 +24,7 @@ export function useDeleteUser() {
         })
 
         if (!response.ok) {
-          throw new Error(`Failed to delete user: ${response.status}`)
+          throw new Error(`Não foi possível excluir o morador: ${response.status}`)
         }
 
         const data = (await response.json()) as DeleteUserResponse

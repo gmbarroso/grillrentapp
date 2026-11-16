@@ -1,4 +1,10 @@
+import { Switch } from "../ui/switch"
 "use client"
+
+import { Card as UiCard } from "../ui/card"
+import { Button as UiButton } from "../ui/button"
+import { Input as UiInput } from "../ui/input"
+import { Badge as UiBadge } from "../ui/badge"
 
 import type React from "react"
 import { useState, useEffect, useCallback, useMemo } from "react"
@@ -16,7 +22,7 @@ import type { Resource } from "../../types"
 import type { BatchBookingResponse, Booking, BookingSectionProps } from "../../types"
 import { formatBookingDateKey, formatBookingHourSlot, BOOKING_DISPLAY_TIMEZONE } from "../../utils/booking-datetime"
 import { Modal, Drawer, Calendar, Tooltip, Button, SchedulerSlotsSkeleton } from "../"
-import "./BookingSection.css"
+import { styles as uiStyles } from "./BookingSection.styles"
 
 interface PendingBookingData {
   resourceId: string
@@ -132,7 +138,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
     error: timesError,
   } = useReservedTimes(selectedOption, selectedDate)
 
-  const { data: resources, isLoading: isResourcesLoading, error: resourcesError } = useAllResources(token)
+  const { data: resources, error: resourcesError } = useAllResources(token)
   const { createBooking, isLoading: isCreatingBooking } = useCreateBooking(token)
   const { createBatchBooking, isLoading: isCreatingBatchBooking } = useCreateBatchBooking(token)
   const { deleteBooking, isLoading: isDeletingBooking } = useDeleteBooking(token)
@@ -151,6 +157,10 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
     () => selectedResource?.name?.trim() || t(`Resource.${selectedOption}`),
     [selectedOption, selectedResource?.name, t],
   )
+  useEffect(() => {
+    if (resources?.length && !selectedResource) setSelectedOption(hourlyResource ? "hourly" : "daily")
+  }, [resources, selectedResource, hourlyResource])
+
   const selectedResourceDescription = useMemo(
     () => selectedResource?.description?.trim() || "",
     [selectedResource?.description],
@@ -422,41 +432,29 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
     if (!(selectedOption === "hourly" && isRecurringEnabled)) {
       return "Confirmar reserva"
     }
-    return `Confirmar ${recurringDatesSorted.length} reservas`
+    return `Confirmar ${recurringDatesSorted.length} ${recurringDatesSorted.length === 1 ? "reserva" : "reservas"}`
   }, [isRecurringEnabled, recurringDatesSorted.length, selectedOption])
 
   return (
-    <section className="booking-section booking-scheduler">
-      <div className="scheduler-tabs">
-        <Button
-          variant="secondary"
-          className={selectedOption === "hourly" ? "selected" : ""}
-          onClick={() => setSelectedOption("hourly")}
-        >
-          {hourlyResourceLabel}
-        </Button>
-        <Button
-          variant="secondary"
-          className={selectedOption === "daily" ? "selected" : ""}
-          onClick={() => setSelectedOption("daily")}
-        >
-          {dailyResourceLabel}
-        </Button>
+    <UiCard as="section" className={uiStyles("booking-section booking-scheduler")}>
+      <div className={uiStyles("scheduler-tabs")} role="group" aria-label="Recurso para reserva">
+        {hourlyResource && <Button type="button" variant={selectedOption === "hourly" ? "primary" : "secondary"} aria-pressed={selectedOption === "hourly"} className="tw:h-auto tw:min-h-10 tw:whitespace-normal tw:py-2 tw:font-semibold" onClick={() => setSelectedOption("hourly")}>{hourlyResourceLabel}</Button>}
+        {dailyResource && <Button type="button" variant={selectedOption === "daily" ? "primary" : "secondary"} aria-pressed={selectedOption === "daily"} className="tw:h-auto tw:min-h-10 tw:whitespace-normal tw:py-2 tw:font-semibold" onClick={() => setSelectedOption("daily")}>{dailyResourceLabel}</Button>}
       </div>
 
-      <div className="scheduler-content">
-        <div className="scheduler-main">
-          <div className="scheduler-day-title">
+      <div className={uiStyles("scheduler-content")}>
+        <div className={uiStyles("scheduler-main")}>
+          <div className={uiStyles("scheduler-day-title")}>
             <CalendarDays size={16} />
             <strong>{formatPtDateTitle(selectedDate)}</strong>
           </div>
 
           {isLoadingTimes ? (
-            <div className="scheduler-loading">
+            <div className={uiStyles("scheduler-loading")}>
               <SchedulerSlotsSkeleton />
             </div>
           ) : selectedOption === "hourly" ? (
-            <div className="scheduler-slot-list">
+            <div className={uiStyles("scheduler-slot-list")}>
               {timeSlots.map((slot) => {
                 const booking = hourlyBookingByHour.get(slot.value)
                 const reservedSlotInfo = reservedTimeDetails[slot.value]
@@ -480,35 +478,35 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                 const shouldShowBookingInfo = Boolean(tooltipContent) && (!isOwnBooking || Boolean(booking?.bookedOnBehalf?.trim() || reservedOnBehalf))
 
                 return (
-                  <div key={slot.value} className={`scheduler-slot-row ${isBlocked ? "blocked" : ""}`.trim()}>
-                    <div className="scheduler-slot-time">
+                  <div key={slot.value} className={uiStyles(`scheduler-slot-row ${isBlocked ? "blocked" : ""}`.trim())}>
+                    <div className={uiStyles("scheduler-slot-time")}>
                       <Clock3 size={15} />
                       <span>{slot.label}</span>
                     </div>
 
                     {booking ? (
-                      <div className="scheduler-slot-actions">
-                        <div className="scheduler-occupied-meta">
+                      <div className={uiStyles("scheduler-slot-actions")}>
+                        <div className={uiStyles("scheduler-occupied-meta")}>
                           {/* <span className={`reservation-status ${isOwnBooking ? "confirmed" : "occupied"}`}>
                             {isOwnBooking ? "Confirmado" : "Ocupado"}
                           </span> */}
                           {shouldShowBookingInfo ? <Tooltip content={bookingDetailsTooltip(booking)} iconText="i" /> : null}
                         </div>
                         {canDelete ? (
-                          <button
+                          <UiButton variant="ghost" size="icon-sm"
                             type="button"
                             onClick={() => setBookingToDelete(booking)}
-                            className="scheduler-delete-icon-button"
+                            className={uiStyles("scheduler-delete-icon-button")}
                             disabled={isDeletingBooking}
                             aria-label="Cancelar reserva"
                           >
                             <Trash2 size={13} />
-                          </button>
+                          </UiButton>
                         ) : null}
                       </div>
                     ) : isBooked ? (
-                      <div className="scheduler-slot-actions">
-                        <div className="scheduler-occupied-meta">
+                      <div className={uiStyles("scheduler-slot-actions")}>
+                        <div className={uiStyles("scheduler-occupied-meta")}>
                           {/* <span className={`reservation-status ${isOwnBooking ? "confirmed" : "occupied"}`}>
                             {isOwnBooking ? "Confirmado" : "Ocupado"}
                           </span> */}
@@ -523,7 +521,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                         onClick={() => {
                           openConfirmBookingModal(slot.value)
                         }}
-                        className="scheduler-reserve-button"
+                        className={uiStyles("scheduler-reserve-button")}
                       >
                         Reservar
                       </Button>
@@ -533,12 +531,12 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
               })}
             </div>
           ) : dailyBooking ? (
-            <div className="scheduler-grill-booking">
+            <div className={uiStyles("scheduler-grill-booking")}>
               {(() => {
                 const isOwnDailyBooking = dailyBooking.userId === user?.id || isSameUnit(dailyBooking, user?.apartment, user?.block)
                 const shouldShowDailyInfo = !isOwnDailyBooking || Boolean(dailyBooking.bookedOnBehalf?.trim())
                 return (
-              <div className="scheduler-grill-row">
+              <div className={uiStyles("scheduler-grill-row")}>
                 <div>
                   <strong>Reservado - Dia inteiro</strong>
                   <p>
@@ -549,7 +547,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                   <p>Apt {dailyBooking.userApartment} Bl. {dailyBooking.userBlock}</p>
                   {dailyBooking.needTablesAndChairs ? <a href="#">Mesas e cadeiras solicitadas</a> : null}
                 </div>
-                <div className="scheduler-occupied-meta">
+                <div className={uiStyles("scheduler-occupied-meta")}>
                   {/* <span className={`reservation-status ${isOwnDailyBooking ? "confirmed" : "occupied"}`}>
                     {isOwnDailyBooking ? "Confirmado" : "Ocupado"}
                   </span> */}
@@ -558,20 +556,20 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
               </div>
                 )
               })()}
-              <Button variant="secondary" size="sm" disabled={true} className="scheduler-reserve-button">
+              <Button variant="secondary" size="sm" disabled={true} className={uiStyles("scheduler-reserve-button")}>
                 Reservado
               </Button>
             </div>
           ) : (
-            <div className="scheduler-grill-empty">
-              <p className={isDailyBookingClosedForSelectedDate ? "scheduler-grill-warning" : ""}>
+            <div className={uiStyles("scheduler-grill-empty")}>
+              <p className={uiStyles(isDailyBookingClosedForSelectedDate ? "scheduler-grill-warning" : "")}>
                 {isDailyBookingClosedForSelectedDate ? "Já não é mais possível reservar para hoje" : "Disponível para reserva"}
               </p>
               <Button variant="primary" disabled={isDailyBookingClosedForSelectedDate} onClick={() => openConfirmBookingModal(null)}>
                 Reservar
               </Button>
-              <label className="checkbox-label">
-                <input
+              <label className={uiStyles("checkbox-label")}>
+                <UiInput
                   type="checkbox"
                   checked={needTablesAndChairs}
                   disabled={isDailyBookingClosedForSelectedDate}
@@ -579,34 +577,34 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                     if (isDailyBookingClosedForSelectedDate) return
                     setIsAgreementModalOpen(true)
                   }}
-                  className="checkbox-input"
+                  className={uiStyles("checkbox-input")}
                 />
-                <span className="checkbox-text">{t("NeedTablesAndChairs")}</span>
+                <span className={uiStyles("checkbox-text")}>{t("NeedTablesAndChairs")}</span>
               </label>
             </div>
           )}
 
           {user?.role === "admin" ? (
-            <div className="admin-booking-field">
-              <label htmlFor="bookedOnBehalf" className="admin-booking-label">
+            <div className={uiStyles("admin-booking-field")}>
+              <label htmlFor="bookedOnBehalf" className={uiStyles("admin-booking-label")}>
                 {t("BookOnBehalf")}
                 <Tooltip content={t("BookOnBehalfTooltip")} />
               </label>
-              <input
+              <UiInput
                 id="bookedOnBehalf"
                 type="text"
                 value={bookedOnBehalf}
                 onChange={(e) => setBookedOnBehalf(e.target.value)}
                 maxLength={25}
-                className="admin-booking-input"
+                className={uiStyles("admin-booking-input")}
                 placeholder={t("BookOnBehalfPlaceholder")}
               />
             </div>
           ) : null}
         </div>
 
-        <aside className="scheduler-side">
-          <div className="scheduler-side-card">
+        <aside className={uiStyles("scheduler-side")}>
+          <UiCard as="div" className={uiStyles("scheduler-side-card")}>
             <Calendar
               reservedDays={selectedOption === "daily" ? reservedDays : []}
               reservedDayDetails={selectedOption === "daily" ? reservedDayDetails : {}}
@@ -614,47 +612,49 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
               resourceType={selectedOption}
               selectedDate={selectedDate}
             />
-          </div>
-          <div className="scheduler-side-card scheduler-resource-card">
+          </UiCard>
+          <UiCard as="div" className={uiStyles("scheduler-side-card scheduler-resource-card")}>
             <h4>{selectedResourceLabel}</h4>
             {selectedResourceDescription ? <p>{selectedResourceDescription}</p> : null}
-          </div>
+          </UiCard>
         </aside>
       </div>
 
-      <section className="scheduler-rules">
+      <section className={uiStyles("scheduler-rules")}>
         <h3>Regras de Uso - {selectedResourceLabel}</h3>
-        <ul className="card-content">
+        <ul className={uiStyles("card-content")}>
           {rules.map((item, index) => (
             <li key={index}>{item}</li>
           ))}
         </ul>
       </section>
 
-      <Modal isOpen={isAgreementModalOpen} onClose={() => setIsAgreementModalOpen(false)} wide={true}>
-        <div className="agreement-modal">
-          <h2 className="agreement-title">{t("TablesAndChairsAgreement.Title")}</h2>
-          <p className="agreement-content">
-            {t("TablesAndChairsAgreement.Content")
-              .replace("[userName]", user?.name || "")
-              .replace("[userApartment]", `${user?.apartment || ""} - Bloco ${user?.block || ""}`)}
-          </p>
+      <Modal isOpen={isAgreementModalOpen} onClose={() => setIsAgreementModalOpen(false)} wide={true} className="tw:flex tw:overflow-hidden tw:p-5 tw:sm:max-w-[800px]">
+        <div className={uiStyles("agreement-modal")}>
+          <h2 className={uiStyles("agreement-title")}>{t("TablesAndChairsAgreement.Title")}</h2>
+          <div className={uiStyles("agreement-body")} tabIndex={0} role="region" aria-label="Conteúdo do termo de responsabilidade">
+            <p className={uiStyles("agreement-content")}>
+              {t("TablesAndChairsAgreement.Content")
+                .replace("[userName]", user?.name || "")
+                .replace("[userApartment]", `${user?.apartment || ""} - Bloco ${user?.block || ""}`)}
+            </p>
 
-          {(t("TablesAndChairsAgreement.Sections", { returnObjects: true }) as any[]).map((section, index) => (
-            <div className="agreement-section" key={index}>
-              <div className="agreement-section-title">{section.title}</div>
-              <div className="agreement-section-content">{section.content}</div>
-            </div>
-          ))}
+            {(t("TablesAndChairsAgreement.Sections", { returnObjects: true }) as any[]).map((section, index) => (
+              <section className={uiStyles("agreement-section")} key={index}>
+                <h3 className={uiStyles("agreement-section-title")}>{section.title}</h3>
+                <div className={uiStyles("agreement-section-content")}>{section.content}</div>
+              </section>
+            ))}
+          </div>
 
-          <div className="agreement-actions">
+          <div className={uiStyles("agreement-actions")}>
             <Button
               variant="primary"
               onClick={() => {
                 setNeedTablesAndChairs(true)
                 setIsAgreementModalOpen(false)
               }}
-              className="confirm-button"
+              className={uiStyles("confirm-button")}
             >
               {t("TablesAndChairsAgreement.Confirm")}
             </Button>
@@ -664,7 +664,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                 setNeedTablesAndChairs(false)
                 setIsAgreementModalOpen(false)
               }}
-              className="cancel-button"
+              className={uiStyles("cancel-button")}
             >
               {t("TablesAndChairsAgreement.Cancel")}
             </Button>
@@ -673,48 +673,48 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
       </Modal>
 
       <Drawer isOpen={isConfirmBookingPanelOpen} onClose={closeConfirmBookingPanel} closeButton={false}>
-        <div className="booking-confirm-panel">
-          <div className="booking-confirm-panel-header">
+        <div className={uiStyles("booking-confirm-panel")}>
+          <div className={uiStyles("booking-confirm-panel-header")}>
             <h2>{batchBookingResult ? "Reserva confirmada" : "Confirmar reserva"}</h2>
-            <button type="button" className="booking-confirm-panel-close" onClick={closeConfirmBookingPanel} aria-label="Fechar">
+            <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("booking-confirm-panel-close")} onClick={closeConfirmBookingPanel} aria-label="Fechar">
               <X size={18} />
-            </button>
+            </UiButton>
           </div>
 
           {!batchBookingResult ? (
             <>
-              <div className="booking-confirm-panel-subtitle">
-                {selectedResourceLabel}{" "}
-                {pendingBookingData
-                  ? `- ${formatPanelTimeRange(pendingBookingData.startTime, pendingBookingData.endTime)}`
-                  : ""}
-              </div>
-
-              <div className="booking-confirm-base-card">
-                <div>
-                  <strong>
-                    {pendingBookingData ? formatPanelDateLabel(new Date(pendingBookingData.startTime)) : ""}
-                  </strong>
-                  <div className="booking-confirm-base-time">
-                    {pendingBookingData ? formatPanelTimeRange(pendingBookingData.startTime, pendingBookingData.endTime) : ""}
-                  </div>
+              <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-4 tw:overflow-y-auto tw:px-4 tw:py-3">
+                <div className={uiStyles("booking-confirm-panel-subtitle")}>
+                  {selectedResourceLabel}{" "}
+                  {pendingBookingData
+                    ? `- ${formatPanelTimeRange(pendingBookingData.startTime, pendingBookingData.endTime)}`
+                    : ""}
                 </div>
-                <span className="booking-confirm-chip-available">Disponível</span>
-              </div>
 
-              {selectedOption === "hourly" && pendingHourlySelection ? (
-                <>
-                  <div className="booking-recurring-toggle-row">
-                    <div className="booking-recurring-toggle-label">
-                      <RefreshCw size={14} />
-                      <div>
-                        <strong>Reserva recorrente</strong>
-                        <small>Selecione múltiplas datas com o mesmo horário</small>
-                      </div>
+                <div className={uiStyles("booking-confirm-base-card")}>
+                  <div>
+                    <strong>
+                      {pendingBookingData ? formatPanelDateLabel(new Date(pendingBookingData.startTime)) : ""}
+                    </strong>
+                    <div className={uiStyles("booking-confirm-base-time")}>
+                      {pendingBookingData ? formatPanelTimeRange(pendingBookingData.startTime, pendingBookingData.endTime) : ""}
                     </div>
-                    <label className="booking-switch">
-                      <input
-                        type="checkbox"
+                  </div>
+                  <UiBadge variant="outline" className={uiStyles("booking-confirm-chip-available")}>Disponível</UiBadge>
+                </div>
+
+                {selectedOption === "hourly" && pendingHourlySelection ? (
+                  <>
+                    <div className={uiStyles("booking-recurring-toggle-row")}>
+                      <div className={uiStyles("booking-recurring-toggle-label")}>
+                        <RefreshCw size={14} />
+                        <div>
+                          <strong>Reserva recorrente</strong>
+                          <small>Selecione múltiplas datas com o mesmo horário</small>
+                        </div>
+                      </div>
+                      <Switch
+                        aria-label="Reserva recorrente"
                         checked={isRecurringEnabled}
                         onChange={(event) => {
                           const nextValue = event.target.checked
@@ -726,58 +726,56 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                           }
                         }}
                       />
-                      <span className="booking-switch-slider"></span>
-                    </label>
-                  </div>
+                    </div>
 
-                  {isRecurringEnabled ? (
-                    <div className="booking-recurring-section">
-                      <h4>Selecione as datas</h4>
-                      <p>Datas com conflito serão ignoradas no momento da confirmação.</p>
+                    {isRecurringEnabled ? (
+                      <div className={uiStyles("booking-recurring-section")}>
+                        <h4>Selecione as datas</h4>
+                        <p>Datas com conflito serão ignoradas no momento da confirmação.</p>
 
-                      <div className="booking-recurring-calendar-wrapper">
-                        <Calendar
-                          reservedDays={[]}
-                          reservedDayDetails={{}}
-                          onDateSelect={() => undefined}
-                          selectedDate={selectedDate}
-                          resourceType="hourly"
-                          allowMultipleSelection={true}
-                          selectedDates={recurringDatesSorted}
-                          onDateToggle={toggleRecurringDate}
-                          allowReservedSelection={true}
-                        />
-                      </div>
+                        <div className={uiStyles("booking-recurring-calendar-wrapper")}>
+                          <Calendar
+                            reservedDays={[]}
+                            reservedDayDetails={{}}
+                            onDateSelect={() => undefined}
+                            selectedDate={selectedDate}
+                            resourceType="hourly"
+                            allowMultipleSelection={true}
+                            selectedDates={recurringDatesSorted}
+                            onDateToggle={toggleRecurringDate}
+                            allowReservedSelection={true}
+                          />
+                        </div>
 
-                      <div className="booking-recurring-selected-block">
-                        <h5>Datas selecionadas ({recurringDatesSorted.length})</h5>
-                        <div className="booking-recurring-selected-list">
-                          {recurringDatesSorted.map((date) => {
-                            const dateKey = formatBookingDateKey(date)
-                            return (
-                              <div key={dateKey} className="booking-recurring-selected-item">
-                                <span>
-                                  {formatPanelDateLabel(date)} {String(pendingHourlySelection.startHour).padStart(2, "0")}:00-{String(pendingHourlySelection.endHour).padStart(2, "0")}:00h
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => removeRecurringDate(dateKey)}
-                                  disabled={recurringDatesSorted.length === 1}
-                                  aria-label={`Remover data ${dateKey}`}
-                                >
-                                  <X size={14} />
-                                </button>
-                              </div>
-                            )
-                          })}
+                        <div className={uiStyles("booking-recurring-selected-block")}>
+                          <h5>Datas selecionadas ({recurringDatesSorted.length})</h5>
+                          <div className={uiStyles("booking-recurring-selected-list")}>
+                            {recurringDatesSorted.map((date) => {
+                              const dateKey = formatBookingDateKey(date)
+                              return (
+                                <div key={dateKey} className={uiStyles("booking-recurring-selected-item")}>
+                                  <span>
+                                    {formatPanelDateLabel(date)} {String(pendingHourlySelection.startHour).padStart(2, "0")}:00-{String(pendingHourlySelection.endHour).padStart(2, "0")}:00h
+                                  </span>
+                                  <UiButton variant="ghost"
+                                    type="button"
+                                    onClick={() => removeRecurringDate(dateKey)}
+                                    disabled={recurringDatesSorted.length === 1}
+                                    aria-label={`Remover data ${dateKey}`}
+                                  >
+                                    <X size={14} />
+                                  </UiButton>
+                                </div>
+                              )
+                            })}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
-
-              <div className="booking-confirm-panel-actions">
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+              <div className={uiStyles("booking-confirm-panel-actions")}>
                 <Button
                   variant="primary"
                   fullWidth={true}
@@ -793,8 +791,8 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
               </div>
             </>
           ) : (
-            <div className="booking-confirm-result">
-              <div className="booking-confirm-result-summary">
+            <div className={uiStyles("booking-confirm-result")}>
+              <div className={uiStyles("booking-confirm-result-summary")}>
                 <h3>{batchBookingResult.summary.created} reservas realizadas!</h3>
                 <p>
                   {batchBookingResult.summary.skipped > 0
@@ -803,15 +801,15 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                 </p>
               </div>
 
-              <div className="booking-confirm-result-list">
+              <div className={uiStyles("booking-confirm-result-list")}>
                 {batchBookingResult.created.map((item) => (
-                  <div key={item.id} className="booking-confirm-result-item success">
+                  <div key={item.id} className={uiStyles("booking-confirm-result-item success")}>
                     <span>{formatPanelResultDate(item.startTime)}</span>
                     <span>{formatPanelTimeRange(item.startTime, item.endTime)}</span>
                   </div>
                 ))}
                 {batchBookingResult.skipped.map((item) => (
-                  <div key={`${item.startTime}-${item.endTime}`} className="booking-confirm-result-item skipped">
+                  <div key={`${item.startTime}-${item.endTime}`} className={uiStyles("booking-confirm-result-item skipped")}>
                     <div>
                       <span>{formatPanelResultDate(item.startTime)}</span>
                       <small>{item.reason}</small>
@@ -821,7 +819,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                 ))}
               </div>
 
-              <div className="booking-confirm-panel-actions">
+              <div className={uiStyles("booking-confirm-panel-actions")}>
                 <Button variant="primary" fullWidth={true} onClick={closeConfirmBookingPanel}>
                   Fechar
                 </Button>
@@ -832,10 +830,10 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
       </Drawer>
 
       <Modal isOpen={Boolean(bookingToDelete)} onClose={() => setBookingToDelete(null)}>
-        <div className="confirm-booking-modal">
+        <div className={uiStyles("confirm-booking-modal")}>
           <h2>Cancelar reserva</h2>
           <p>Deseja realmente cancelar esta reserva?</p>
-          <div className="confirm-booking-actions">
+          <div className={uiStyles("confirm-booking-actions")}>
             <Button variant="secondary" onClick={() => setBookingToDelete(null)}>
               Voltar
             </Button>
@@ -845,7 +843,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
           </div>
         </div>
       </Modal>
-    </section>
+    </UiCard>
   )
 }
 

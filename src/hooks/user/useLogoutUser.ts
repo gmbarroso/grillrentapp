@@ -27,7 +27,7 @@ export function useLogoutUser() {
       logApiResponse(endpoint, response.status, data)
 
       if (!response.ok) {
-        throw new Error(data.message || `Failed to logout: ${response.status}`)
+        throw new Error(data.message || `Não foi possível sair da conta: ${response.status}`)
       }
 
       setIsLoading(false)

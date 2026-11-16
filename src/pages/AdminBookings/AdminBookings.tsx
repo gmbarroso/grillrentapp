@@ -1,3 +1,9 @@
+import { Card as UiCard } from "../../components/ui/card"
+import { Input as UiInput } from "../../components/ui/input"
+import { NativeSelect as UiNativeSelect } from "../../components/ui/native-select"
+import { Table as UiTable, TableHeader as UiTableHeader, TableRow as UiTableRow, TableHead as UiTableHead, TableBody as UiTableBody, TableCell as UiTableCell } from "../../components/ui/table"
+import { Badge as UiBadge } from "../../components/ui/badge"
+import { Button as UiButton } from "../../components/ui/button"
 import { useEffect, useMemo, useState } from "react"
 import { Filter, Search, Trash2 } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
@@ -7,7 +13,7 @@ import { useAdminBookedDates } from "../../hooks/booking/useAdminBookedDates"
 import { useDeleteBooking } from "../../hooks/booking/useDeleteBooking"
 import type { Booking } from "../../types"
 import { formatBookingDate, formatBookingTimeInterval, parseBookingDateTime } from "../../utils/booking-datetime"
-import "./AdminBookings.css"
+import { styles as uiStyles } from "./AdminBookings.styles"
 
 type StatusFilter = "all" | "confirmed"
 type ResourceFilter = "all" | "hourly" | "daily"
@@ -63,16 +69,16 @@ const AdminBookings = () => {
   if (isLoading) return <AdminTablePageSkeleton />
 
   return (
-    <div className="admin-bookings-page">
-      <header className="admin-page-heading">
+    <div className={uiStyles("admin-bookings-page")}>
+      <header className={uiStyles("admin-page-heading")}>
         <h2>Todas as Reservas</h2>
         <p>Visualize e gerencie todas as reservas do condomínio</p>
       </header>
 
-      <section className="admin-filter-card">
-        <label className="admin-search-input">
+      <UiCard as="section" className={uiStyles("admin-filter-card")}>
+        <label className={uiStyles("admin-search-input")}>
           <Search size={15} />
-          <input
+          <UiInput
             type="text"
             placeholder="Buscar por nome, apartamento..."
             value={search}
@@ -80,86 +86,86 @@ const AdminBookings = () => {
           />
         </label>
 
-        <div className="admin-filter-row">
-          <label className="admin-select-wrap">
+        <div className={uiStyles("admin-filter-row")}>
+          <label className={uiStyles("admin-select-wrap")}>
             <Filter size={14} />
-            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
+            <UiNativeSelect value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="all">Todos Status</option>
               <option value="confirmed">Confirmado</option>
-            </select>
+            </UiNativeSelect>
           </label>
 
-          <label className="admin-select-wrap">
-            <select value={resourceFilter} onChange={(event) => setResourceFilter(event.target.value as ResourceFilter)}>
+          <label className={uiStyles("admin-select-wrap")}>
+            <UiNativeSelect value={resourceFilter} onChange={(event) => setResourceFilter(event.target.value as ResourceFilter)}>
               <option value="all">Todos Recursos</option>
               <option value="hourly">Por hora</option>
               <option value="daily">Dia inteiro</option>
-            </select>
+            </UiNativeSelect>
           </label>
         </div>
-      </section>
+      </UiCard>
 
-      <section className="admin-table-card">
+      <UiCard as="section" className={uiStyles("admin-table-card")}>
         <header>
           <h3>{total} reservas encontradas</h3>
         </header>
 
-        <div className="admin-table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Recurso</th>
-                <th>Data</th>
-                <th>Horario</th>
-                <th>Morador</th>
-                <th>Apt.</th>
-                <th>Status</th>
-                <th className="admin-bookings-actions-column">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className={uiStyles("admin-table-scroll")}>
+          <UiTable>
+            <UiTableHeader>
+              <UiTableRow>
+                <UiTableHead>Recurso</UiTableHead>
+                <UiTableHead>Data</UiTableHead>
+                <UiTableHead>Horario</UiTableHead>
+                <UiTableHead>Morador</UiTableHead>
+                <UiTableHead>Apt.</UiTableHead>
+                <UiTableHead>Status</UiTableHead>
+                <UiTableHead className={uiStyles("admin-bookings-actions-column")}>Ações</UiTableHead>
+              </UiTableRow>
+            </UiTableHeader>
+            <UiTableBody>
               {filteredBookings.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="admin-bookings-empty-row">
+                <UiTableRow>
+                  <UiTableCell colSpan={7} className={uiStyles("admin-bookings-empty-row")}>
                     Nenhuma reserva encontrada para os filtros aplicados nesta página.
-                  </td>
-                </tr>
+                  </UiTableCell>
+                </UiTableRow>
               ) : null}
               {filteredBookings.map((booking) => {
                 return (
-                  <tr key={booking.id}>
-                    <td>
-                      <span className={`resource-dot ${booking.resourceType}`}></span>
+                  <UiTableRow key={booking.id}>
+                    <UiTableCell>
+                      <span className={uiStyles(`resource-dot ${booking.resourceType}`)}></span>
                       {booking.resourceName?.trim() || (booking.resourceType === "hourly" ? "Por hora" : "Dia inteiro")}
-                    </td>
-                    <td>{formatBookingDate(booking.startTime, "pt-BR")}</td>
-                    <td>
+                    </UiTableCell>
+                    <UiTableCell>{formatBookingDate(booking.startTime, "pt-BR")}</UiTableCell>
+                    <UiTableCell>
                       {booking.resourceType === "daily"
                         ? "Dia inteiro"
                         : formatBookingTimeInterval(booking.startTime, booking.endTime).replace("h", "").replace(" - ", " - ")}
-                    </td>
-                    <td>{`Apt ${booking.userApartment} Bl. ${booking.userBlock}`}</td>
-                    <td>{`${booking.userApartment} Bl. ${booking.userBlock}`}</td>
-                    <td>
-                      <span className="status-pill confirmed">Confirmado</span>
+                    </UiTableCell>
+                    <UiTableCell>{`Apt ${booking.userApartment} Bl. ${booking.userBlock}`}</UiTableCell>
+                    <UiTableCell>{`${booking.userApartment} Bl. ${booking.userBlock}`}</UiTableCell>
+                    <UiTableCell>
+                      <UiBadge variant="outline" className={uiStyles("status-pill confirmed")}>Confirmado</UiBadge>
                       {booking.bookedOnBehalf?.trim() ? (
-                        <span className="status-tooltip-wrap">
+                        <span className={uiStyles("status-tooltip-wrap")}>
                           <Tooltip content={`Reservado para o apartamento ${booking.bookedOnBehalf}`} iconText="!" />
                         </span>
                       ) : null}
-                    </td>
-                    <td className="admin-bookings-actions-column">
-                      <button type="button" className="table-icon-button" onClick={() => setDeletingBooking(booking)} aria-label="Excluir reserva">
+                    </UiTableCell>
+                    <UiTableCell className={uiStyles("admin-bookings-actions-column")}>
+                      <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("table-icon-button")} onClick={() => setDeletingBooking(booking)} aria-label="Excluir reserva">
                         <Trash2 size={14} />
-                      </button>
-                    </td>
-                  </tr>
+                      </UiButton>
+                    </UiTableCell>
+                  </UiTableRow>
                 )
               })}
-            </tbody>
-          </table>
+            </UiTableBody>
+          </UiTable>
         </div>
-      </section>
+      </UiCard>
 
       {total > 0 ? (
         <PaginationControls
@@ -170,14 +176,14 @@ const AdminBookings = () => {
           onChangePage={setPage}
           onChangeLimit={setLimit}
           pageSizeOptions={[10, 20, 50]}
-          className="admin-bookings-pagination pagination-separated"
+          className={uiStyles("admin-bookings-pagination pagination-separated")}
         />
       ) : null}
 
       <Modal isOpen={Boolean(deletingBooking)} onClose={() => setDeletingBooking(null)}>
         <h2>Cancelar reserva</h2>
         <p>Deseja realmente cancelar esta reserva?</p>
-        <div className="admin-modal-actions">
+        <div className={uiStyles("admin-modal-actions")}>
           <Button variant="danger" onClick={handleDeleteBooking} disabled={isDeleting}>
             Cancelar reserva
           </Button>

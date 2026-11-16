@@ -30,7 +30,7 @@ import {
   ChangePassword,
 } from "./pages"
 import { DashboardHomeSkeleton, DashboardLayout, LoadingSpinner } from "./components"
-import "./routes.css"
+import { styles as uiStyles } from "./routes.styles"
 
 const resolveOnboardingRoute = (flags: {
   mustProvideEmail: boolean
@@ -129,14 +129,14 @@ const ProtectedOnboardingLayout: React.FC = () => {
   }
 
   return (
-    <div className="onboarding-shell">
-      <div className="onboarding-shell-dashboard" aria-hidden="true">
+    <div className={uiStyles("onboarding-shell")}>
+      <div className={uiStyles("onboarding-shell-dashboard")} aria-hidden="true">
         <DashboardLayout>
           <DashboardHomeSkeleton />
         </DashboardLayout>
       </div>
-      <div className="onboarding-shell-overlay">
-        <div className="onboarding-shell-modal">
+      <div className={uiStyles("onboarding-shell-overlay")}>
+        <div className={uiStyles("onboarding-shell-modal")}>
           <Outlet />
         </div>
       </div>

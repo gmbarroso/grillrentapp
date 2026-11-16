@@ -1,0 +1,70 @@
+/* Tema compartilhado e utilitários Tailwind para todas as telas. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Os componentes shadcn reutilizam as variáveis de tema do Seu.Zé. */
+@theme inline {
+  --color-background: var(--surface-base);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--surface-elevated);
+  --color-card-foreground: var(--text-primary);
+  --color-primary: var(--accent-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-secondary: var(--surface-muted);
+  --color-secondary-foreground: var(--text-primary);
+  --color-muted: var(--surface-subtle);
+  --color-muted-foreground: var(--text-secondary);
+  --color-accent: var(--surface-muted);
+  --color-accent-foreground: var(--text-primary);
+  --color-destructive: var(--accent-danger);
+  --color-success: var(--accent-success);
+  --color-warning: var(--accent-warning);
+  --color-border: var(--border-default);
+  --color-input: var(--border-default);
+  --color-ring: var(--accent-primary);
+  --radius-md: var(--button-border-radius);
+  --radius-lg: calc(var(--button-border-radius) + 2px);
+  --radius-xl: var(--radius-card);
+}
+
+@layer base {
+  :root {
+    --ui-primary-foreground: var(--text-on-accent);
+  }
+
+  :root[data-theme="dark"] {
+    --ui-primary-foreground: var(--surface-base);
+  }
+
+  /* Padrões de elementos compartilhados pelo aplicativo e pelos portais. */
+  .shadcn-pilot,
+  .shadcn-pilot *,
+  .shadcn-pilot *::before,
+  .shadcn-pilot *::after {
+    box-sizing: border-box;
+    border: 0 solid var(--border-default);
+  }
+
+  .shadcn-pilot :where(h1, h2, h3, h4, h5, h6, p) {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .shadcn-pilot :where(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+  }
+
+  .shadcn-pilot :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    background-color: transparent;
+  }
+
+  .shadcn-pilot button:not(:disabled) {
+    cursor: pointer;
+  }
+}

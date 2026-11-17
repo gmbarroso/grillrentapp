@@ -34,9 +34,20 @@ export interface Plan {
 export const PLANS: Plan[] = [
   { id: "essencial-ate-80", name: "Essencial", monthlyPrice: 99, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao"] },
   { id: "essencial-estoque-ate-80", name: "Essencial + Estoque", monthlyPrice: 149, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao", "estoque"] },
-  { id: "essencial-81-mais", name: "Essencial", monthlyPrice: 189, minUnits: 81, maxUnits: null, modules: ["reservas", "comunicacao"] },
-  { id: "completo", name: "Completo", monthlyPrice: 299, minUnits: 1, maxUnits: null, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
+  { id: "completo-ate-80", name: "Completo", monthlyPrice: 199, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
+  { id: "essencial-81-160", name: "Essencial", monthlyPrice: 149, minUnits: 81, maxUnits: 160, modules: ["reservas", "comunicacao"] },
+  { id: "essencial-estoque-81-160", name: "Essencial + Estoque", monthlyPrice: 199, minUnits: 81, maxUnits: 160, modules: ["reservas", "comunicacao", "estoque"] },
+  { id: "completo-81-160", name: "Completo", monthlyPrice: 249, minUnits: 81, maxUnits: 160, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
+  { id: "essencial-acima-160", name: "Essencial", monthlyPrice: 199, minUnits: 161, maxUnits: null, modules: ["reservas", "comunicacao"] },
+  { id: "essencial-estoque-acima-160", name: "Essencial + Estoque", monthlyPrice: 249, minUnits: 161, maxUnits: null, modules: ["reservas", "comunicacao", "estoque"] },
+  { id: "completo-acima-160", name: "Completo", monthlyPrice: 299, minUnits: 161, maxUnits: null, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
 ]
+
+export const formatPlanUnitRange = (plan: Plan): string => {
+  if (plan.maxUnits === null) return `Acima de ${plan.minUnits - 1} unidades`
+  if (plan.minUnits === 1) return `Até ${plan.maxUnits} unidades`
+  return `De ${plan.minUnits} a ${plan.maxUnits} unidades`
+}
 
 export const getApplicablePlans = (unitCount: number): Plan[] =>
   PLANS.filter((plan) => unitCount >= plan.minUnits && (plan.maxUnits === null || unitCount <= plan.maxUnits))

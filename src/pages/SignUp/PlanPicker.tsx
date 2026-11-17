@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom"
 import { Check } from "lucide-react"
 import { cn } from "../../lib/utils"
-import { MODULE_LABELS, formatMoney, getPlanPricing, isPlanAvailable, type BillingCycle, type Plan } from "./signupData"
+import { MODULE_LABELS, formatPlanUnitRange, formatMoney, getPlanPricing, isPlanAvailable, type BillingCycle, type Plan } from "./signupData"
 
 interface PlanPickerProps {
   plans: Plan[]
@@ -19,7 +19,7 @@ export function PlanPicker({ plans, value, onChange, billingCycle, recommendedPl
       {plans.map((plan) => {
         const isAvailable = isPlanAvailable(plan)
         const isSelected = isAvailable && value === plan.id
-        const unitRange = plan.maxUnits ? `Até ${plan.maxUnits} unidades` : plan.minUnits > 1 ? `A partir de ${plan.minUnits} unidades` : "Qualquer quantidade de unidades"
+        const unitRange = formatPlanUnitRange(plan)
         const price = getPlanPricing(plan, billingCycle)
         const Card = getSignupHref ? "article" : "label"
         return (

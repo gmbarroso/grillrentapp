@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Building2, Check } from 'lucide-react'
 import { BillingToggle } from '../../SignUp/BillingToggle'
 import { PlanPicker } from '../../SignUp/PlanPicker'
-import { MAX_UNIT_COUNT, UNIT_COUNT_ERROR, formatMoney, formatUnitCount, getApplicablePlans, getPlanPricing, getRecommendedPlan, parseUnitCount, type BillingCycle } from '../../SignUp/signupData'
+import { MAX_UNIT_COUNT, UNIT_COUNT_ERROR, formatMoney, formatPlanUnitRange, formatUnitCount, getApplicablePlans, getPlanPricing, getRecommendedPlan, parseUnitCount, type BillingCycle } from '../../SignUp/signupData'
 
 export function LandingPricing() {
   const [unitsInput, setUnitsInput] = useState('48')
@@ -10,14 +11,17 @@ export function LandingPricing() {
   const unitCount = parseUnitCount(unitsInput)
   const recommended = unitCount !== null ? getRecommendedPlan(unitCount) : null
   const price = recommended ? getPlanPricing(recommended, billingCycle) : null
+  const signupHref = recommended && unitCount !== null
+    ? `/signup?${new URLSearchParams({ units: String(unitCount), plan: recommended.id, billing: billingCycle })}`
+    : '/signup'
 
   return (
     <section id="planos" aria-labelledby="pricing-title" className="landing-pricing shadcn-pilot tw:mx-auto tw:max-w-7xl tw:px-6 tw:pb-24 tw:pt-8 tw:lg:px-10 tw:lg:pb-32">
       <div className="tw:flex tw:flex-col tw:justify-between tw:gap-6 tw:lg:flex-row tw:lg:items-end">
         <div className="tw:max-w-2xl">
           <p className="tw:mb-4 tw:text-sm tw:font-semibold tw:uppercase tw:tracking-[0.18em] tw:text-success">Planos que acompanham seu condomínio</p>
-          <h2 id="pricing-title" className="tw:text-balance tw:text-4xl tw:font-bold tw:tracking-[-0.04em] tw:sm:text-5xl">Encontre o plano para a sua rotina.</h2>
-          <p className="tw:mt-5 tw:text-lg tw:leading-8 tw:text-muted-foreground">Quantos apartamentos tem por aí? Simule o tamanho do seu condomínio e veja o plano indicado. Experimente grátis por 15 dias.</p>
+          <h2 id="pricing-title" className="tw:text-balance tw:text-4xl tw:font-bold tw:tracking-[-0.04em] tw:sm:text-5xl">Quanto custa por apartamento?</h2>
+          <p className="tw:mt-5 tw:text-lg tw:leading-8 tw:text-muted-foreground">Veja quanto o investimento do condomínio representa por apartamento. Ajuste a quantidade e descubra o valor para a sua realidade.</p>
         </div>
         <BillingToggle value={billingCycle} onChange={setBillingCycle} />
       </div>
@@ -33,14 +37,26 @@ export function LandingPricing() {
           <div className="tw:flex tw:flex-wrap tw:gap-2">
             {[40, 80, 120, 200].map((count) => <button key={count} type="button" onClick={() => setUnitsInput(String(count))} aria-pressed={unitCount === count} className="tw:rounded-full tw:border tw:border-border tw:px-3 tw:py-1.5 tw:text-sm tw:text-muted-foreground tw:transition-colors tw:hover:border-primary tw:hover:text-primary tw:aria-pressed:border-primary tw:aria-pressed:bg-primary/5 tw:aria-pressed:text-primary">{count} apartamentos</button>)}
           </div>
-          <p id="landing-units-hint" className={unitCount === null ? 'tw:text-sm tw:text-destructive' : 'tw:text-sm tw:text-muted-foreground'}>{unitCount === null ? UNIT_COUNT_ERROR : 'Você também pode contar casas ou salas comerciais. Acima de 80 unidades, a faixa do Essencial muda.'}</p>
+          <p id="landing-units-hint" className={unitCount === null ? 'tw:text-sm tw:text-destructive' : 'tw:text-sm tw:text-muted-foreground'}>{unitCount === null ? UNIT_COUNT_ERROR : 'Você também pode contar casas ou salas comerciais.'}</p>
+          <div className="tw:rounded-xl tw:bg-muted/60 tw:p-4 tw:text-sm tw:leading-6 tw:text-muted-foreground">
+            <p className="tw:font-semibold tw:text-foreground">Como o valor é calculado</p>
+            <p className="tw:mt-1">Dividimos o valor total do plano pela quantidade de unidades. Os planos têm três faixas: até 80 unidades, de 81 a 160 e acima de 160. Ao passar de uma faixa para a outra, o valor total muda.</p>
+          </div>
         </div>
         <div aria-live="polite" aria-atomic="true" className="tw:flex tw:flex-col tw:justify-center tw:gap-3 tw:rounded-2xl tw:bg-primary/5 tw:p-6">
           {recommended && price && unitCount !== null ? <>
-            <p className="tw:text-sm tw:font-medium tw:text-muted-foreground">Indicado para {formatUnitCount(unitCount)}</p>
-            <p className="tw:text-2xl tw:font-bold tw:text-primary">{recommended.name}</p>
-            <p className="tw:text-3xl tw:font-semibold tw:tracking-tight">{formatMoney(price.monthlyEquivalent)}<span className="tw:text-sm tw:font-normal tw:text-muted-foreground">/mês{billingCycle === 'annual' ? ' equivalente' : ''}</span></p>
-            <p className="tw:text-sm tw:leading-6 tw:text-muted-foreground">{billingCycle === 'annual' ? `${formatMoney(price.total)} por ano, com 5% de desconto.` : 'Pagamento mensal.'} Aproximadamente {formatMoney(price.monthlyEquivalent / unitCount)} por unidade/mês.</p>
+            <p className="tw:text-sm tw:font-medium tw:text-muted-foreground">Investimento por apartamento</p>
+            <p className="tw:text-5xl tw:font-bold tw:tracking-[-0.05em] tw:text-primary tw:sm:text-6xl">{formatMoney(price.monthlyEquivalent / unitCount)}</p>
+            <p className="tw:text-sm tw:text-muted-foreground">por mês, aproximadamente{billingCycle === 'annual' ? ' · equivalente no plano anual' : ''}</p>
+            <div className="tw:mt-2 tw:flex tw:flex-col tw:gap-2 tw:border-t tw:border-primary/15 tw:pt-4">
+              <p className="tw:text-base tw:font-semibold">{recommended.name} · {formatUnitCount(unitCount)}</p>
+              <p className="tw:text-sm tw:leading-6 tw:text-muted-foreground">
+                Total do condomínio: <span className="tw:font-semibold tw:text-foreground">{formatMoney(price.monthlyEquivalent)}/mês{billingCycle === 'annual' ? ' equivalente' : ''}</span>.
+                {billingCycle === 'annual' && <span className="tw:block">{formatMoney(price.total)} por ano, com 5% de desconto.</span>}
+              </p>
+              <p className="tw:text-xs tw:text-muted-foreground">Faixa atual: {formatPlanUnitRange(recommended).toLocaleLowerCase("pt-BR")}.</p>
+            </div>
+            <Link to={signupHref} className="signup-cta tw:mt-3 tw:inline-flex tw:items-center tw:justify-center tw:rounded-full tw:px-5 tw:py-3 tw:text-sm tw:font-semibold">Testar grátis por 15 dias</Link>
           </> : <p className="tw:text-sm tw:text-muted-foreground">Informe a quantidade de apartamentos para ver sua sugestão.</p>}
         </div>
       </div>

@@ -16,7 +16,7 @@ const resolveNextRoute = (flags: {
   if (flags.mustProvideEmail) return "/onboarding/email"
   if (flags.mustVerifyEmail) return "/onboarding/verify-email"
   if (flags.mustChangePassword) return "/onboarding/change-password"
-  return "/"
+  return "/dashboard"
 }
 
 export default function OnboardingWelcome() {

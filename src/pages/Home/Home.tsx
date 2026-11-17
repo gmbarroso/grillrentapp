@@ -143,7 +143,7 @@ const Home = () => {
     setIsTourOpen(true)
 
     if (forceStartTour) {
-      navigate("/", { replace: true })
+      navigate("/dashboard", { replace: true })
     }
   }, [isTourOpen, location.search, navigate, onboarding.onboardingRequired, tour.firstAccessTourVersionCompleted])
 

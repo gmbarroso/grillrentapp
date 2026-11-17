@@ -1,6 +1,6 @@
 import type React from "react"
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Loader2, LockKeyhole } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
@@ -17,7 +17,9 @@ import {
   STEPS,
   TRIAL_DAYS,
   UNIT_COUNT_ERROR,
-  formatPrice,
+  describePlanPrice,
+  getSignupPlanSelection,
+  type BillingCycle,
   formatUnitCount,
   isPlanSelectable,
   parseUnitCount,
@@ -30,6 +32,9 @@ const FIELD_CLASS = "tw:h-12 tw:text-base"
 
 const SignUp = () => {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [initialSelection] = useState(() => getSignupPlanSelection(location.search))
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>(initialSelection.billingCycle)
   const { register, isLoading } = useRegisterUser()
   const [step, setStep] = useState<Step>(1)
   const [error, setError] = useState<string | null>(null)
@@ -42,9 +47,9 @@ const SignUp = () => {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [unitCountInput, setUnitCountInput] = useState("")
-  const [unitCount, setUnitCount] = useState<number | null>(null)
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null)
+  const [unitCountInput, setUnitCountInput] = useState(initialSelection.unitCount !== null ? String(initialSelection.unitCount) : "")
+  const [unitCount, setUnitCount] = useState<number | null>(initialSelection.unitCount)
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(initialSelection.planId)
   const [planNotice, setPlanNotice] = useState<string | null>(null)
 
   const effectiveSlugInput = isSlugEdited ? organizationSlug : organizationName
@@ -56,7 +61,7 @@ const SignUp = () => {
     setUnitCountInput(String(count))
     if (currentPlan && !isPlanSelectable(currentPlan, count)) {
       setSelectedPlanId(null)
-      setPlanNotice(`O plano ${currentPlan.name} de ${formatPrice(currentPlan.monthlyPrice)}/mês não se aplica a ${formatUnitCount(count)}. Escolha um plano novamente.`)
+      setPlanNotice(`O plano ${currentPlan.name} de ${describePlanPrice(currentPlan, billingCycle)} não se aplica a ${formatUnitCount(count)}. Escolha um plano novamente.`)
     }
   }
 
@@ -122,9 +127,9 @@ const SignUp = () => {
             </span>
             <p className="tw:text-sm tw:text-muted-foreground">
               Já tem uma conta?{" "}
-              <Button type="button" variant="link" className="tw:h-auto tw:px-0 tw:font-semibold" onClick={() => navigate("/login")}>
+              <Link to="/login" className="tw:font-semibold tw:text-primary tw:underline-offset-4 tw:hover:underline tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-ring">
                 Entrar
-              </Button>
+              </Link>
             </p>
           </header>
 
@@ -198,7 +203,7 @@ const SignUp = () => {
                 )}
 
                 {step === 2 && unitCount !== null && (
-                  <PlanStep unitCount={unitCount} onUnitCountChange={applyUnitCount} selectedPlan={currentPlan} onSelectPlan={selectPlan} notice={planNotice} />
+                  <PlanStep billingCycle={billingCycle} onBillingCycleChange={setBillingCycle} unitCount={unitCount} onUnitCountChange={applyUnitCount} selectedPlan={currentPlan} onSelectPlan={selectPlan} notice={planNotice} />
                 )}
 
                 {step === 3 && (
@@ -237,7 +242,8 @@ const SignUp = () => {
                       <ReviewSection title="Plano" onEdit={() => goTo(2)}>
                         <ReviewRow label="Plano" value={currentPlan?.name ?? "Não selecionado"} />
                         <ReviewRow label="Unidades" value={unitCount !== null ? formatUnitCount(unitCount) : "Não informado"} />
-                        <ReviewRow label="Valor" value={currentPlan ? `R$ 0 durante o teste · ${formatPrice(currentPlan.monthlyPrice)}/mês se você decidir continuar` : "—"} />
+                        <ReviewRow label="Periodicidade" value={billingCycle === "annual" ? "Anual · 5% de desconto" : "Mensal"} />
+                        <ReviewRow label="Valor" value={currentPlan ? `R$ 0 durante o teste · ${describePlanPrice(currentPlan, billingCycle)} se você decidir continuar` : "—"} />
                       </ReviewSection>
                       <ReviewSection title="Administrador" onEdit={() => goTo(3)}>
                         <ReviewRow label="Nome" value={name} />

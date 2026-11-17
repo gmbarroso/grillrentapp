@@ -83,7 +83,7 @@ const Contact = () => {
         stepIndex={8}
         totalSteps={10}
         backTo="/profile?startTour=1&tourStep=7"
-        nextTo="/?startTour=1&tourStep=9"
+        nextTo="/dashboard?startTour=1&tourStep=9"
         nextLabel="Próximo"
       />
 

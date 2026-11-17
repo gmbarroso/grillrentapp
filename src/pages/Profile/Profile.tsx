@@ -123,7 +123,7 @@ const Profile: React.FC = () => {
 
       await fetchProfile()
       showToast("Tour resetado. Vamos te guiar novamente no painel.", "success")
-      navigate("/?startTour=1")
+      navigate("/dashboard?startTour=1")
     } catch (error) {
       console.error(handleApiError(error, "/users/tour/reset"))
       showToast(error instanceof Error ? error.message : "Não foi possível resetar o tour agora.", "error")

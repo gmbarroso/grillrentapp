@@ -76,7 +76,7 @@ export default function LoginScreen() {
           keysToRemove.forEach((key) => window.sessionStorage.removeItem(key))
         }
         persistOrganizationSlug(normalizedOrganizationSlug)
-        navigate("/")
+        navigate("/dashboard")
       } else {
         const isInvalidSlug = result.errorCode === "INVALID_CONDOMINIUM_CODE"
         showToast(isInvalidSlug ? t("Login.InvalidCondominiumCode") : t("Login.Error"), "error")
@@ -196,9 +196,10 @@ export default function LoginScreen() {
         </Card>
         <div className="tw:flex tw:w-full tw:max-w-[420px] tw:flex-col tw:items-center tw:gap-2 tw:text-center">
           <p className="tw:m-0 tw:text-sm tw:text-muted-foreground">É síndico ou administrador e ainda não tem acesso?</p>
-          <Button type="button" variant="outline" className="tw:h-11 tw:w-full" onClick={() => navigate("/signup")}>
+          <Button type="button" className="tw:h-11 tw:w-full tw:bg-[#16824B] tw:text-white tw:hover:bg-[#11683C]" onClick={() => navigate("/signup")}>
             Cadastrar meu condomínio
           </Button>
+          <p className="tw:m-0 tw:text-sm tw:text-muted-foreground">Comece com 15 dias grátis.</p>
         </div>
         <p className="tw:m-0 tw:text-center tw:text-sm tw:text-muted-foreground">Sistema de Gestão Condominial</p>
       </div>

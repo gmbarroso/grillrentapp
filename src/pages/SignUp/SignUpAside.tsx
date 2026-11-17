@@ -14,7 +14,7 @@ export function SignUpAside({ step, organizationName, organizationCode, planName
   return (
     <aside className="tw:sticky tw:top-0 tw:hidden tw:h-dvh tw:flex-col tw:gap-10 tw:overflow-y-auto tw:bg-brand tw:px-10 tw:py-10 tw:text-brand-foreground tw:lg:flex tw:xl:px-14">
       <div className="tw:flex tw:items-center tw:gap-3">
-        <img src="/images/seu-ze-mascot.png" alt="" className="tw:size-11 tw:rounded-full tw:bg-brand-foreground/10" />
+        <img src="/images/seu-ze-mascot.png" alt="" className="tw:size-11 tw:object-contain" />
         <span className="tw:text-xl tw:font-extrabold tw:tracking-tight">
           Seu.<span className="tw:text-brand-highlight">Zé</span>
         </span>

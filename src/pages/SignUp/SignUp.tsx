@@ -1,339 +1,302 @@
-import { Card as UiCard } from "../../components/ui/card"
-import { Input as UiInput } from "../../components/ui/input"
-import { Button as UiButton } from "../../components/ui/button"
-import { useMemo, useState } from "react"
+import type React from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowLeft, ArrowRight, Building2, Hash, Mail, MapPin, Phone, User } from "lucide-react"
-import { BrandMark } from "../../components"
+import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Loader2, LockKeyhole } from "lucide-react"
+import { Button } from "../../components/ui/button"
+import { Input } from "../../components/ui/input"
 import { useRegisterUser } from "../../hooks/user/useRegisterUser"
 import { normalizeOrganizationSlug } from "../../utils/organizationSlug"
 import { meetsPasswordPolicy } from "../../utils/passwordPolicy"
-import { styles as uiStyles } from "./SignUp.styles"
-
-type Step = 1 | 2 | 3 | 4
+import { AccessPreview } from "./AccessPreview"
+import { PlanStep } from "./PlanStep"
+import { SignUpAside } from "./SignUpAside"
+import { Field, FormError, ReviewRow, ReviewSection, StepHeading } from "./SignUpFields"
+import {
+  PASSWORD_POLICY_HINT,
+  PLANS,
+  STEPS,
+  TRIAL_DAYS,
+  UNIT_COUNT_ERROR,
+  formatPrice,
+  formatUnitCount,
+  isPlanSelectable,
+  parseUnitCount,
+  type Step,
+} from "./signupData"
 
 const DEFAULT_APARTMENT = "000"
-const DEFAULT_BLOCK = "1"
-const PASSWORD_POLICY_HINT = "Use 8+ caracteres com 1 letra maiúscula, 1 número e 1 caractere especial."
+const DEFAULT_BLOCK = 1
+const FIELD_CLASS = "tw:h-12 tw:text-base"
 
 const SignUp = () => {
   const navigate = useNavigate()
   const { register, isLoading } = useRegisterUser()
-
   const [step, setStep] = useState<Step>(1)
   const [error, setError] = useState<string | null>(null)
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-
   const [organizationName, setOrganizationName] = useState("")
   const [organizationSlug, setOrganizationSlug] = useState("")
+  const [isSlugEdited, setIsSlugEdited] = useState(false)
   const [address, setAddress] = useState("")
   const [phone, setPhone] = useState("")
-
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const [unitCountInput, setUnitCountInput] = useState("")
+  const [unitCount, setUnitCount] = useState<number | null>(null)
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null)
+  const [planNotice, setPlanNotice] = useState<string | null>(null)
 
-  const normalizedOrganizationSlug = useMemo(() => normalizeOrganizationSlug(organizationSlug), [organizationSlug])
+  const effectiveSlugInput = isSlugEdited ? organizationSlug : organizationName
+  const organizationCode = normalizeOrganizationSlug(effectiveSlugInput)
+  const currentPlan = PLANS.find((plan) => plan.id === selectedPlanId) ?? null
 
-  const goToStepTwo = () => {
-    setError(null)
-
-    if (!organizationName.trim()) {
-      setError("Informe o nome do condomínio.")
-      return
+  const applyUnitCount = (count: number) => {
+    setUnitCount(count)
+    setUnitCountInput(String(count))
+    if (currentPlan && !isPlanSelectable(currentPlan, count)) {
+      setSelectedPlanId(null)
+      setPlanNotice(`O plano ${currentPlan.name} de ${formatPrice(currentPlan.monthlyPrice)}/mês não se aplica a ${formatUnitCount(count)}. Escolha um plano novamente.`)
     }
-
-    if (!normalizedOrganizationSlug) {
-      setError("Código do condomínio inválido. Use apenas letras e números.")
-      return
-    }
-
-    setStep(2)
   }
 
-  const goToStepThree = () => {
+  const selectPlan = (planId: string) => {
+    setSelectedPlanId(planId)
+    setPlanNotice(null)
+    setError(null)
+  }
+
+  const goTo = (target: Step) => {
+    setError(null)
+    setStep(target)
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
+  const submitStep = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setError(null)
 
-    if (!name.trim() || !email.trim()) {
-      setError("Preencha nome e e-mail do administrador.")
-      return
+    if (step === 1) {
+      if (!organizationName.trim()) return setError("Informe o nome do condomínio.")
+      if (!organizationCode) return setError("Use um código de acesso com letras ou números.")
+      const parsedUnitCount = parseUnitCount(unitCountInput)
+      if (parsedUnitCount === null) return setError(UNIT_COUNT_ERROR)
+      applyUnitCount(parsedUnitCount)
+      return goTo(2)
     }
-
-    if (!meetsPasswordPolicy(password)) {
-      setError("Senha invalida. " + PASSWORD_POLICY_HINT)
-      return
+    if (step === 2) {
+      if (!currentPlan || unitCount === null || !isPlanSelectable(currentPlan, unitCount)) return setError("Escolha um plano para continuar.")
+      return goTo(3)
     }
-
-    if (password !== confirmPassword) {
-      setError("As senhas não conferem.")
-      return
+    if (step === 3) {
+      if (!name.trim() || !email.trim()) return setError("Preencha seu nome e e-mail.")
+      if (!meetsPasswordPolicy(password)) return setError(PASSWORD_POLICY_HINT)
+      if (password !== confirmPassword) return setError("As senhas não conferem.")
+      return goTo(4)
     }
-
-    setStep(3)
+    if (step === 4) void createOrganization()
   }
 
   const createOrganization = async () => {
-    setError(null)
-
-    if (!normalizedOrganizationSlug) {
-      setError("Código do condomínio inválido. Revise e tente novamente.")
-      return
-    }
-
     try {
-      await register({
-        organizationSlug: normalizedOrganizationSlug,
-        name,
-        email,
-        password,
-        apartment: DEFAULT_APARTMENT,
-        block: Number.parseInt(DEFAULT_BLOCK, 10),
-      })
-
-      setStep(4)
+      await register({ organizationSlug: organizationCode, name, email, password, apartment: DEFAULT_APARTMENT, block: DEFAULT_BLOCK })
+      goTo(5)
     } catch (err: unknown) {
       const code = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code || "") : ""
-      if (code === "INVALID_CONDOMINIUM_CODE") {
-        setError("Código do condomínio inválido.")
-        return
-      }
-      setError("Não foi possível criar o condomínio. Tente novamente.")
+      setError(code === "INVALID_CONDOMINIUM_CODE" ? "Este código de acesso já está em uso. Volte e escolha outro." : "Não foi possível criar seu cadastro. Tente novamente.")
     }
   }
 
   return (
-    <div className={uiStyles("signup-page")}>
-      <div className={uiStyles("signup-page-decoration signup-page-decoration-top")} aria-hidden="true" />
-      <div className={uiStyles("signup-page-decoration signup-page-decoration-bottom")} aria-hidden="true" />
-      <main className={uiStyles("signup-flow")}>
-        <div className={uiStyles("signup-brand")}>
-          <BrandMark compact className={uiStyles("signup-brand-mark")} />
+    <main className="shadcn-pilot tw:min-h-dvh tw:bg-background tw:text-foreground">
+      <div className="tw:grid tw:min-h-dvh tw:lg:grid-cols-[minmax(380px,5fr)_7fr]">
+        <SignUpAside step={step} organizationName={organizationName} organizationCode={organizationCode} planName={currentPlan?.name} />
+
+        <div className="tw:flex tw:min-h-dvh tw:flex-col tw:px-5 tw:py-6 tw:sm:px-10 tw:lg:px-16 tw:lg:py-10">
+          <header className="tw:flex tw:items-center tw:justify-between tw:gap-4">
+            <span className="tw:flex tw:items-center tw:gap-2 tw:lg:invisible">
+              <img src="/images/seu-ze-mascot.png" alt="" className="tw:size-9" />
+              <span className="tw:text-lg tw:font-extrabold tw:tracking-tight tw:text-primary">
+                Seu.<span className="tw:text-success">Zé</span>
+              </span>
+            </span>
+            <p className="tw:text-sm tw:text-muted-foreground">
+              Já tem uma conta?{" "}
+              <Button type="button" variant="link" className="tw:h-auto tw:px-0 tw:font-semibold" onClick={() => navigate("/login")}>
+                Entrar
+              </Button>
+            </p>
+          </header>
+
+          {step < 5 && (
+            <div className="tw:mt-6 tw:flex tw:flex-col tw:gap-2 tw:lg:hidden" aria-hidden="true">
+              <div className="tw:flex tw:gap-1.5">
+                {STEPS.map((item, index) => (
+                  <span key={item.label} className={`tw:h-1.5 tw:flex-1 tw:rounded-full ${index + 1 <= step ? "tw:bg-primary" : "tw:bg-muted"}`} />
+                ))}
+              </div>
+              <span className="tw:text-xs tw:text-muted-foreground">{STEPS[step - 1].label}</span>
+            </div>
+          )}
+
+          <div className="tw:flex tw:flex-1 tw:items-start tw:justify-center tw:py-10 tw:lg:items-center">
+            {step < 5 ? (
+              <form key={step} onSubmit={submitStep} noValidate className="tw:flex tw:w-full tw:max-w-xl tw:flex-col tw:gap-8">
+                {step === 1 && (
+                  <>
+                    <StepHeading step={1} title="Vamos conhecer seu condomínio" description="Essas informações criam o espaço que sua comunidade vai usar todos os dias." />
+                    <div className="tw:flex tw:flex-col tw:gap-5">
+                      <Field label="Nome do condomínio" htmlFor="organizationName">
+                        <Input id="organizationName" className={FIELD_CLASS} autoComplete="organization" placeholder="Residencial Flores" value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} autoFocus required />
+                      </Field>
+                      <Field
+                        label="Código de acesso"
+                        htmlFor="organizationSlug"
+                        hint={isSlugEdited ? "Use letras, números e hífens. Os moradores digitam este código no login." : "Sugerimos um código a partir do nome. Você pode alterá-lo."}
+                      >
+                        <div className="tw:relative">
+                          <span className="tw:pointer-events-none tw:absolute tw:inset-y-0 tw:left-3 tw:flex tw:items-center tw:font-mono tw:text-muted-foreground" aria-hidden="true">#</span>
+                          <Input
+                            id="organizationSlug"
+                            className={`${FIELD_CLASS} tw:pl-8 tw:font-mono tw:uppercase`}
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            placeholder="residencial-flores"
+                            value={isSlugEdited ? organizationSlug : organizationCode}
+                            onChange={(e) => {
+                              setIsSlugEdited(true)
+                              setOrganizationSlug(e.target.value)
+                            }}
+                            aria-describedby="organizationSlug-hint"
+                            required
+                          />
+                        </div>
+                      </Field>
+                      <Field label="Quantas unidades seu condomínio tem?" htmlFor="unitCount" hint="Conte todas as unidades: apartamentos, casas ou salas comerciais.">
+                        <Input
+                          id="unitCount"
+                          className={`${FIELD_CLASS} tw:sm:max-w-48`}
+                          inputMode="numeric"
+                          autoComplete="off"
+                          placeholder="Ex.: 48"
+                          value={unitCountInput}
+                          onChange={(e) => setUnitCountInput(e.target.value.replace(/\D/g, ""))}
+                          aria-describedby="unitCount-hint"
+                          required
+                        />
+                      </Field>
+                      <div className="tw:grid tw:gap-5 tw:sm:grid-cols-2">
+                        <Field label="Endereço" htmlFor="address" optional>
+                          <Input id="address" className={FIELD_CLASS} autoComplete="street-address" placeholder="Rua, número e cidade" value={address} onChange={(e) => setAddress(e.target.value)} />
+                        </Field>
+                        <Field label="Telefone" htmlFor="phone" optional>
+                          <Input id="phone" className={FIELD_CLASS} type="tel" autoComplete="tel" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                        </Field>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {step === 2 && unitCount !== null && (
+                  <PlanStep unitCount={unitCount} onUnitCountChange={applyUnitCount} selectedPlan={currentPlan} onSelectPlan={selectPlan} notice={planNotice} />
+                )}
+
+                {step === 3 && (
+                  <>
+                    <StepHeading step={3} title="Quem vai administrar?" description="Você será o primeiro administrador e poderá convidar outras pessoas depois." />
+                    <div className="tw:flex tw:flex-col tw:gap-5">
+                      <Field label="Nome completo" htmlFor="adminName">
+                        <Input id="adminName" className={FIELD_CLASS} autoComplete="name" placeholder="Maria Souza" value={name} onChange={(e) => setName(e.target.value)} autoFocus required />
+                      </Field>
+                      <Field label="E-mail" htmlFor="adminEmail">
+                        <Input id="adminEmail" className={FIELD_CLASS} type="email" autoComplete="email" placeholder="maria@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                      </Field>
+                      <div className="tw:grid tw:gap-5 tw:sm:grid-cols-2">
+                        <Field label="Senha" htmlFor="password">
+                          <Input id="password" className={FIELD_CLASS} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="password-policy" required />
+                        </Field>
+                        <Field label="Confirmar senha" htmlFor="confirmPassword">
+                          <Input id="confirmPassword" className={FIELD_CLASS} type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                        </Field>
+                      </div>
+                      <p id="password-policy" className="tw:-mt-2 tw:text-xs tw:leading-relaxed tw:text-muted-foreground">{PASSWORD_POLICY_HINT}</p>
+                    </div>
+                  </>
+                )}
+
+                {step === 4 && (
+                  <>
+                    <StepHeading step={4} title="Tudo certo para começar?" description="Confira as informações antes de criar o acesso." />
+                    <div className="tw:flex tw:flex-col tw:gap-5 tw:rounded-xl tw:border tw:border-border tw:bg-card tw:p-5 tw:sm:p-6">
+                      <ReviewSection title="Condomínio" onEdit={() => goTo(1)}>
+                        <ReviewRow label="Nome" value={organizationName} />
+                        <ReviewRow label="Código" value={`#${organizationCode.toUpperCase()}`} />
+                        <ReviewRow label="Endereço" value={address || "Não informado"} />
+                        <ReviewRow label="Telefone" value={phone || "Não informado"} />
+                      </ReviewSection>
+                      <ReviewSection title="Plano" onEdit={() => goTo(2)}>
+                        <ReviewRow label="Plano" value={currentPlan?.name ?? "Não selecionado"} />
+                        <ReviewRow label="Unidades" value={unitCount !== null ? formatUnitCount(unitCount) : "Não informado"} />
+                        <ReviewRow label="Valor" value={currentPlan ? `R$ 0 durante o teste · ${formatPrice(currentPlan.monthlyPrice)}/mês se você decidir continuar` : "—"} />
+                      </ReviewSection>
+                      <ReviewSection title="Administrador" onEdit={() => goTo(3)}>
+                        <ReviewRow label="Nome" value={name} />
+                        <ReviewRow label="E-mail" value={email} />
+                      </ReviewSection>
+                    </div>
+                  </>
+                )}
+
+                <FormError message={error} />
+
+                <div className="tw:flex tw:flex-col-reverse tw:gap-3 tw:sm:flex-row tw:sm:items-center tw:sm:justify-between">
+                  {step > 1 ? (
+                    <Button type="button" variant="ghost" className="tw:h-11" onClick={() => goTo((step - 1) as Step)} disabled={isLoading}>
+                      <ArrowLeft aria-hidden="true" /> Voltar
+                    </Button>
+                  ) : (
+                    <span className="tw:hidden tw:sm:block" />
+                  )}
+                  <Button type="submit" className="tw:h-11 tw:px-6" disabled={isLoading} aria-busy={isLoading}>
+                    {isLoading && <Loader2 className="tw:animate-spin" aria-hidden="true" />}
+                    {step === 4 ? (isLoading ? "Criando cadastro" : "Criar cadastro") : step === 2 ? "Continuar para a configuração" : "Continuar"}
+                    {step < 4 && <ArrowRight aria-hidden="true" />}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <section className="tw:flex tw:w-full tw:max-w-md tw:flex-col tw:items-center tw:gap-8 tw:text-center" aria-labelledby="signup-success-title">
+                <span className="tw:flex tw:size-16 tw:items-center tw:justify-center tw:rounded-full tw:bg-success/10 tw:text-success">
+                  <CheckCircle2 className="tw:size-8" aria-hidden="true" />
+                </span>
+                <div className="tw:flex tw:flex-col tw:gap-3">
+                  <h2 id="signup-success-title" className="tw:text-balance tw:text-3xl tw:font-semibold tw:tracking-tight">
+                    {organizationName} está pronto
+                  </h2>
+                  <p className="tw:text-pretty tw:text-base tw:leading-relaxed tw:text-muted-foreground">
+                    Compartilhe o código abaixo com os moradores. Eles vão usá-lo para entrar no Seu.Zé.
+                  </p>
+                </div>
+                <AccessPreview organizationName={organizationName} organizationCode={organizationCode} planName={currentPlan?.name} className="tw:w-full tw:text-left tw:shadow-lg" />
+                <div className="tw:flex tw:w-full tw:items-start tw:gap-3 tw:rounded-xl tw:bg-muted tw:p-4 tw:text-left">
+                  <CalendarClock className="tw:mt-0.5 tw:size-5 tw:shrink-0 tw:text-primary" aria-hidden="true" />
+                  <p className="tw:text-sm tw:leading-relaxed tw:text-muted-foreground">
+                    <span className="tw:font-semibold tw:text-foreground">Seu teste de {TRIAL_DAYS} dias ainda não começou.</span> Ele começa quando a configuração estiver concluída e você puder convidar os moradores. Nenhum dado de pagamento é necessário.
+                  </p>
+                </div>
+                <Button type="button" className="tw:h-11 tw:w-full" onClick={() => navigate("/login")}>
+                  Ir para o login <ArrowRight aria-hidden="true" />
+                </Button>
+              </section>
+            )}
+          </div>
+
+          <footer className="tw:flex tw:items-center tw:justify-center tw:gap-2 tw:text-xs tw:text-muted-foreground">
+            <LockKeyhole className="tw:size-3.5" aria-hidden="true" /> Seus dados são protegidos e usados apenas para configurar seu acesso.
+          </footer>
         </div>
-
-        {step === 1 && (
-          <>
-            <header className={uiStyles("signup-header")}>
-              <h2>Cadastrar condomínio</h2>
-              <p>Informe os dados do seu condomínio para criar uma nova organização.</p>
-            </header>
-            <div className={uiStyles("signup-progress")}>
-              <span className={uiStyles("active")} />
-              <span />
-              <span />
-            </div>
-            <UiCard as="section" className={uiStyles("signup-card")}>
-              <div className={uiStyles("signup-field")}>
-                <label>Nome do condomínio</label>
-                <div className={uiStyles("signup-input-wrap")}>
-                  <Building2 size={16} />
-                  <UiInput
-                    type="text"
-                    placeholder="Ex: Residencial Flores"
-                    value={organizationName}
-                    onChange={(e) => setOrganizationName(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className={uiStyles("signup-field")}>
-                <label>Código do condomínio</label>
-                <div className={uiStyles("signup-input-wrap")}>
-                  <Hash size={16} />
-                  <UiInput
-                    type="text"
-                    placeholder="Ex: FLORES"
-                    value={organizationSlug}
-                    onChange={(e) => setOrganizationSlug(e.target.value)}
-                  />
-                </div>
-                <small>Código único usado pelos moradores para acessar o sistema.</small>
-              </div>
-              <div className={uiStyles("signup-field")}>
-                <label>Endereço</label>
-                <div className={uiStyles("signup-input-wrap")}>
-                  <MapPin size={16} />
-                  <UiInput type="text" placeholder="Ex: Rua das Flores, 123" value={address} onChange={(e) => setAddress(e.target.value)} />
-                </div>
-              </div>
-              <div className={uiStyles("signup-field")}>
-                <label>Telefone</label>
-                <div className={uiStyles("signup-input-wrap")}>
-                  <Phone size={16} />
-                  <UiInput type="text" placeholder="(00) 00000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                </div>
-              </div>
-              {error && <p className={uiStyles("signup-error")}>{error}</p>}
-              <UiButton variant="ghost" type="button" className={uiStyles("signup-primary")} onClick={goToStepTwo}>
-                Proximo <ArrowRight size={16} />
-              </UiButton>
-            </UiCard>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <header className={uiStyles("signup-header")}>
-              <h2>Administrador</h2>
-              <p>Dados do primeiro administrador do condomínio.</p>
-            </header>
-            <div className={uiStyles("signup-progress")}>
-              <span className={uiStyles("active")} />
-              <span className={uiStyles("active")} />
-              <span />
-            </div>
-            <UiCard as="section" className={uiStyles("signup-card")}>
-              <div className={uiStyles("signup-field")}>
-                <label>Nome completo</label>
-                <div className={uiStyles("signup-input-wrap")}>
-                  <User size={16} />
-                  <UiInput type="text" placeholder="Seu nome completo" value={name} onChange={(e) => setName(e.target.value)} />
-                </div>
-              </div>
-              <div className={uiStyles("signup-field")}>
-                <label>E-mail</label>
-                <div className={uiStyles("signup-input-wrap")}>
-                  <Mail size={16} />
-                  <UiInput type="email" placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-                </div>
-              </div>
-              <div className={uiStyles("signup-inline")}>
-                <div className={uiStyles("signup-field")}>
-                  <label>Apartamento</label>
-                  <UiInput type="text" value={DEFAULT_APARTMENT} readOnly disabled className={uiStyles("signup-input-disabled")} />
-                </div>
-                <div className={uiStyles("signup-field")}>
-                  <label>Bloco</label>
-                  <UiInput type="text" value={DEFAULT_BLOCK} readOnly disabled className={uiStyles("signup-input-disabled")} />
-                </div>
-              </div>
-              <div className={uiStyles("signup-field")}>
-                <label>Senha</label>
-                <div className={uiStyles("signup-input-wrap signup-password-wrap")}>
-                  <UiInput
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Sua senha"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("signup-password-toggle")} onClick={() => setShowPassword((value) => !value)}>
-                    {showPassword ? "Ocultar" : "Mostrar"}
-                  </UiButton>
-                </div>
-                <small>{PASSWORD_POLICY_HINT}</small>
-              </div>
-              <div className={uiStyles("signup-field")}>
-                <label>Confirmar senha</label>
-                <div className={uiStyles("signup-input-wrap signup-password-wrap")}>
-                  <UiInput
-                    type={showConfirmPassword ? "text" : "password"}
-                    placeholder="Repita a senha"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                  />
-                  <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("signup-password-toggle")} onClick={() => setShowConfirmPassword((value) => !value)}>
-                    {showConfirmPassword ? "Ocultar" : "Mostrar"}
-                  </UiButton>
-                </div>
-              </div>
-              {error && <p className={uiStyles("signup-error")}>{error}</p>}
-              <div className={uiStyles("signup-actions")}>
-                <UiButton variant="ghost" type="button" className={uiStyles("signup-secondary")} onClick={() => setStep(1)}>
-                  <ArrowLeft size={16} /> Voltar
-                </UiButton>
-                <UiButton variant="ghost" type="button" className={uiStyles("signup-primary")} onClick={goToStepThree}>
-                  Proximo <ArrowRight size={16} />
-                </UiButton>
-              </div>
-            </UiCard>
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <header className={uiStyles("signup-header")}>
-              <h2>Revisao</h2>
-              <p>Confirme os dados antes de finalizar o cadastro.</p>
-            </header>
-            <div className={uiStyles("signup-progress")}>
-              <span className={uiStyles("active")} />
-              <span className={uiStyles("active")} />
-              <span className={uiStyles("active")} />
-            </div>
-            <UiCard as="section" className={uiStyles("signup-card")}>
-              <div className={uiStyles("signup-review-group")}>
-                <h3>Condomínio</h3>
-                <dl>
-                  <dt>Nome</dt>
-                  <dd>{organizationName}</dd>
-                  <dt>Codigo</dt>
-                  <dd>{normalizedOrganizationSlug || "-"}</dd>
-                  <dt>Endereço</dt>
-                  <dd>{address || "-"}</dd>
-                  <dt>Telefone</dt>
-                  <dd>{phone || "-"}</dd>
-                </dl>
-              </div>
-              <div className={uiStyles("signup-review-group")}>
-                <h3>Administrador</h3>
-                <dl>
-                  <dt>Nome</dt>
-                  <dd>{name}</dd>
-                  <dt>E-mail</dt>
-                  <dd>{email}</dd>
-                  <dt>Apartamento</dt>
-                  <dd>
-                    {DEFAULT_APARTMENT}, Bloco {DEFAULT_BLOCK}
-                  </dd>
-                  <dt>Permissão</dt>
-                  <dd>Administrador</dd>
-                </dl>
-              </div>
-              {error && <p className={uiStyles("signup-error")}>{error}</p>}
-              <div className={uiStyles("signup-actions")}>
-                <UiButton variant="ghost" type="button" className={uiStyles("signup-secondary")} onClick={() => setStep(2)} disabled={isLoading}>
-                  <ArrowLeft size={16} /> Voltar
-                </UiButton>
-                <UiButton variant="ghost" type="button" className={uiStyles("signup-primary")} onClick={createOrganization} disabled={isLoading}>
-                  {isLoading ? "Criando..." : "Criar condomínio"}
-                </UiButton>
-              </div>
-            </UiCard>
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <header className={uiStyles("signup-header")}>
-              <h2>Condomínio criado</h2>
-              <p>Seu condomínio foi cadastrado com sucesso.</p>
-            </header>
-            <UiCard as="section" className={uiStyles("signup-card signup-success-card")}>
-              <div className={uiStyles("signup-success-icon")}>✓</div>
-              <h3>{organizationName}</h3>
-              <p>
-                Seu condomínio foi criado com o código <b>{normalizedOrganizationSlug}</b>.
-              </p>
-              <p>
-                Faça login com o código <b>{normalizedOrganizationSlug}</b>, apto <b>{DEFAULT_APARTMENT}</b>, bloco <b>{DEFAULT_BLOCK}</b> e a senha que você cadastrou.
-              </p>
-              <UiButton variant="ghost" type="button" className={uiStyles("signup-primary")} onClick={() => navigate("/login")}>
-                Ir para o login
-              </UiButton>
-            </UiCard>
-          </>
-        )}
-
-        {step !== 4 && (
-          <p className={uiStyles("signup-link-login")}>
-            <UiButton variant="ghost" type="button" onClick={() => navigate("/login")}>
-              <ArrowLeft size={14} /> Já tenho uma conta
-            </UiButton>
-          </p>
-        )}
-        <p className={uiStyles("signup-caption")}>Sistema de Gestão Condominial</p>
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }
 

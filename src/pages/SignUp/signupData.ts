@@ -1,0 +1,62 @@
+export type Step = 1 | 2 | 3 | 4 | 5
+
+export const STEPS = [
+  { label: "Condomínio", description: "Nome, código e unidades" },
+  { label: "Plano", description: "15 dias grátis" },
+  { label: "Administrador", description: "Quem cuida da gestão" },
+  { label: "Revisão", description: "Confira e confirme" },
+] as const
+
+export const TRIAL_DAYS = 15
+export const MAX_UNIT_COUNT = 100000
+
+export type PlanModule = "reservas" | "comunicacao" | "estoque" | "financeiro"
+
+export const MODULE_LABELS: Record<PlanModule, string> = {
+  reservas: "Reservas de áreas comuns",
+  comunicacao: "Centralização da comunicação",
+  estoque: "Controle de estoque",
+  financeiro: "Gestão financeira",
+}
+
+// Módulos já entregues no app; planos que dependem de outros ficam visíveis, mas sem seleção.
+export const AVAILABLE_MODULES: ReadonlySet<PlanModule> = new Set(["reservas", "comunicacao"])
+
+export interface Plan {
+  id: string
+  name: string
+  monthlyPrice: number
+  minUnits: number
+  maxUnits: number | null
+  modules: PlanModule[]
+}
+
+export const PLANS: Plan[] = [
+  { id: "essencial-ate-80", name: "Essencial", monthlyPrice: 99, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao"] },
+  { id: "essencial-estoque-ate-80", name: "Essencial + Estoque", monthlyPrice: 149, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao", "estoque"] },
+  { id: "essencial-81-mais", name: "Essencial", monthlyPrice: 189, minUnits: 81, maxUnits: null, modules: ["reservas", "comunicacao"] },
+  { id: "completo", name: "Completo", monthlyPrice: 299, minUnits: 1, maxUnits: null, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
+]
+
+export const getApplicablePlans = (unitCount: number): Plan[] =>
+  PLANS.filter((plan) => unitCount >= plan.minUnits && (plan.maxUnits === null || unitCount <= plan.maxUnits))
+
+export const isPlanAvailable = (plan: Plan): boolean => plan.modules.every((module) => AVAILABLE_MODULES.has(module))
+
+export const isPlanSelectable = (plan: Plan, unitCount: number): boolean =>
+  isPlanAvailable(plan) && getApplicablePlans(unitCount).some((item) => item.id === plan.id)
+
+export const parseUnitCount = (value: string): number | null => {
+  const trimmed = value.trim()
+  if (!/^\d+$/.test(trimmed)) return null
+  const parsed = Number(trimmed)
+  return parsed > 0 && parsed <= MAX_UNIT_COUNT ? parsed : null
+}
+
+export const formatUnitCount = (count: number): string => `${count.toLocaleString("pt-BR")} ${count === 1 ? "unidade" : "unidades"}`
+
+export const formatPrice = (value: number): string => `R$ ${value.toLocaleString("pt-BR")}`
+
+export const UNIT_COUNT_ERROR = "Informe a quantidade de unidades com um número inteiro maior que zero."
+
+export const PASSWORD_POLICY_HINT = "Use 8+ caracteres, com 1 letra maiúscula, 1 número e 1 caractere especial."

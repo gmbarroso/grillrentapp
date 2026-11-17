@@ -22,6 +22,9 @@
   --color-destructive: var(--accent-danger);
   --color-success: var(--accent-success);
   --color-warning: var(--accent-warning);
+  --color-brand: var(--surface-brand);
+  --color-brand-foreground: var(--text-on-brand);
+  --color-brand-highlight: var(--accent-brand-highlight);
   --color-border: var(--border-default);
   --color-input: var(--border-default);
   --color-ring: var(--accent-primary);

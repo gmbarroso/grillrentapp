@@ -1,3 +1,4 @@
+import { TrialNotice } from "../../pages/Home/TrialNotice"
 import { Button as UiButton } from "../ui/button"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Outlet, useLocation } from "react-router-dom"
@@ -55,6 +56,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const pageTitle = useMemo(() => {
     const labels: Record<string, string> = {
       "/dashboard": "Início",
+      "/admin/plans": "Planos e contratação",
       "/mybookeddates": "Minhas reservas",
       "/notices": "Avisos",
       "/profile": "Perfil",
@@ -198,7 +200,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
         </header>
 
-        <main className={uiStyles("dashboard-main-content")}>{children ?? <Outlet />}</main>
+        <main className={uiStyles("dashboard-main-content")}>{isAdmin && <TrialNotice />}{children ?? <Outlet />}</main>
       </div>
     </div>
   )

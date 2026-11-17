@@ -32,6 +32,9 @@ import {
 import { DashboardHomeSkeleton, DashboardLayout, LoadingSpinner } from "./components"
 import { styles as uiStyles } from "./routes.styles"
 
+const VerifySignup = lazy(() => import('./pages/VerifySignup/VerifySignup'))
+const Plans = lazy(() => import('./pages/Plans/Plans'))
+
 const Landing = lazy(() => import('./pages/Landing/Landing'))
 
 const resolveOnboardingRoute = (flags: {
@@ -171,6 +174,7 @@ export const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<Suspense fallback={<LoadingSpinner />}><Landing /></Suspense>} />
+      <Route path="/signup/verify" element={<Suspense fallback={<LoadingSpinner />}><VerifySignup /></Suspense>} />
       <Route path="/login" element={<LoginScreen />} />
       <Route path="/logout" element={<LogoutRoute />} />
       <Route path="/forgot-password" element={<ForgotPasswordRequest />} />
@@ -194,6 +198,7 @@ export const AppRoutes = () => {
         <Route path="/admin/resources" element={<AdminResources />} />
         <Route path="/admin/notices" element={<AdminNotices />} />
         <Route path="/admin/messages" element={<AdminMessages />} />
+        <Route path="/admin/plans" element={<Suspense fallback={<LoadingSpinner />}><Plans /></Suspense>} />
         <Route path="/admin/settings" element={<AdminSettings />} />
         <Route path="/admin/settings/identity" element={<AdminSettingsBranding />} />
         <Route path="/admin/settings/whatsapp" element={<AdminSettingsWhatsapp />} />

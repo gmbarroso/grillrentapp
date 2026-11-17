@@ -1,3 +1,4 @@
+import { usePlanCatalog } from '../../../hooks/onboarding/usePlanCatalog'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Building2, Check } from 'lucide-react'
@@ -6,10 +7,11 @@ import { PlanPicker } from '../../SignUp/PlanPicker'
 import { MAX_UNIT_COUNT, UNIT_COUNT_ERROR, formatMoney, formatPlanUnitRange, formatUnitCount, getApplicablePlans, getPlanPricing, getRecommendedPlan, parseUnitCount, type BillingCycle } from '../../SignUp/signupData'
 
 export function LandingPricing() {
+  const { plans } = usePlanCatalog()
   const [unitsInput, setUnitsInput] = useState('48')
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly')
   const unitCount = parseUnitCount(unitsInput)
-  const recommended = unitCount !== null ? getRecommendedPlan(unitCount) : null
+  const recommended = unitCount !== null ? getRecommendedPlan(unitCount, plans) : null
   const price = recommended ? getPlanPricing(recommended, billingCycle) : null
   const signupHref = recommended && unitCount !== null
     ? `/signup?${new URLSearchParams({ units: String(unitCount), plan: recommended.id, billing: billingCycle })}`
@@ -61,7 +63,7 @@ export function LandingPricing() {
         </div>
       </div>
 
-      {unitCount !== null && <PlanPicker plans={getApplicablePlans(unitCount)} value={recommended?.id ?? null} billingCycle={billingCycle} recommendedPlanId={recommended?.id} getSignupHref={(plan) => `/signup?${new URLSearchParams({ units: String(unitCount), plan: plan.id, billing: billingCycle })}`} />}
+      {unitCount !== null && <PlanPicker plans={getApplicablePlans(unitCount, plans)} value={recommended?.id ?? null} billingCycle={billingCycle} recommendedPlanId={recommended?.id} getSignupHref={(plan) => `/signup?${new URLSearchParams({ units: String(unitCount), plan: plan.id, billing: billingCycle })}`} />}
       <p className="tw:mt-6 tw:flex tw:items-center tw:gap-2 tw:text-sm tw:text-muted-foreground"><Check className="tw:size-4 tw:shrink-0 tw:text-success" aria-hidden="true" /> Teste por 15 dias grátis. Economize 5% ao escolher o plano anual.</p>
     </section>
   )

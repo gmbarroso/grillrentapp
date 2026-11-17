@@ -20,7 +20,6 @@ import { Badge } from "../../components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog"
 import DashboardBookings from "./DashboardBookings"
-import { TrialNotice } from "./TrialNotice"
 
 const API_BASE_URL = getApiBaseUrl()
 const CURRENT_FIRST_ACCESS_TOUR_VERSION = 4
@@ -339,7 +338,6 @@ const Home = () => {
         </div>
       </header>
 
-      {user?.role === "admin" && <TrialNotice />}
 
       <div className="tw:grid tw:grid-cols-1 tw:gap-4 tw:min-[901px]:grid-cols-2">
         <div className="tw:relative tw:min-w-0" ref={newReservationCardRef}>

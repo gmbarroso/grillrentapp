@@ -25,6 +25,7 @@ export const AVAILABLE_MODULES: ReadonlySet<PlanModule> = new Set(["reservas", "
 export interface Plan {
   id: string
   name: string
+  available?: boolean
   monthlyPrice: number
   minUnits: number
   maxUnits: number | null
@@ -49,13 +50,13 @@ export const formatPlanUnitRange = (plan: Plan): string => {
   return `De ${plan.minUnits} a ${plan.maxUnits} unidades`
 }
 
-export const getApplicablePlans = (unitCount: number): Plan[] =>
-  PLANS.filter((plan) => unitCount >= plan.minUnits && (plan.maxUnits === null || unitCount <= plan.maxUnits))
+export const getApplicablePlans = (unitCount: number, plans: Plan[] = PLANS): Plan[] =>
+  plans.filter((plan) => unitCount >= plan.minUnits && (plan.maxUnits === null || unitCount <= plan.maxUnits))
 
-export const isPlanAvailable = (plan: Plan): boolean => plan.modules.every((module) => AVAILABLE_MODULES.has(module))
+export const isPlanAvailable = (plan: Plan): boolean => plan.available ?? plan.modules.every((module) => AVAILABLE_MODULES.has(module))
 
 export const isPlanSelectable = (plan: Plan, unitCount: number): boolean =>
-  isPlanAvailable(plan) && getApplicablePlans(unitCount).some((item) => item.id === plan.id)
+  isPlanAvailable(plan) && unitCount >= plan.minUnits && (plan.maxUnits === null || unitCount <= plan.maxUnits)
 
 export const parseUnitCount = (value: string): number | null => {
   const trimmed = value.trim()
@@ -94,8 +95,8 @@ export const describePlanPrice = (plan: Plan, cycle: BillingCycle): string => {
     : `${formatMoney(price.total)}/mês`
 }
 
-export const getRecommendedPlan = (unitCount: number): Plan | null =>
-  getApplicablePlans(unitCount).filter(isPlanAvailable).sort((a, b) => a.monthlyPrice - b.monthlyPrice)[0] ?? null
+export const getRecommendedPlan = (unitCount: number, plans: Plan[] = PLANS): Plan | null =>
+  getApplicablePlans(unitCount, plans).filter(isPlanAvailable).sort((a, b) => a.monthlyPrice - b.monthlyPrice)[0] ?? null
 
 export const getSignupPlanSelection = (search: string) => {
   const params = new URLSearchParams(search)

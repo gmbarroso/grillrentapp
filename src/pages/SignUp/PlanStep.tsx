@@ -8,6 +8,7 @@ import { StepHeading } from "./SignUpFields"
 import { TRIAL_DAYS, UNIT_COUNT_ERROR, describePlanPrice, formatUnitCount, getApplicablePlans, parseUnitCount, type BillingCycle, type Plan } from "./signupData"
 
 interface PlanStepProps {
+  plans: Plan[]
   unitCount: number
   onUnitCountChange: (count: number) => void
   selectedPlan: Plan | null
@@ -17,11 +18,11 @@ interface PlanStepProps {
   onBillingCycleChange: (cycle: BillingCycle) => void
 }
 
-export function PlanStep({ unitCount, onUnitCountChange, selectedPlan, onSelectPlan, notice, billingCycle, onBillingCycleChange }: PlanStepProps) {
+export function PlanStep({ plans: catalogPlans, unitCount, onUnitCountChange, selectedPlan, onSelectPlan, notice, billingCycle, onBillingCycleChange }: PlanStepProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(String(unitCount))
   const [draftError, setDraftError] = useState<string | null>(null)
-  const plans = getApplicablePlans(unitCount)
+  const plans = getApplicablePlans(unitCount, catalogPlans)
 
   const startEditing = () => {
     setDraft(String(unitCount))

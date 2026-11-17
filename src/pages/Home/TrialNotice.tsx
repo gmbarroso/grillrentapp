@@ -1,29 +1,105 @@
-import { CalendarClock } from "lucide-react"
-import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
-
-const DAY_MS = 24 * 60 * 60 * 1000
+import { CalendarClock } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useOrganizationSettings } from '../../hooks/organization/useOrganizationSettings'
+import { getTrialState } from './trial-state'
 
 export function TrialNotice() {
-  const { organization } = useOrganizationSettings()
-  const trialEndsAt = organization?.trialEndsAt ? new Date(organization.trialEndsAt) : null
-  if (!trialEndsAt || Number.isNaN(trialEndsAt.getTime())) return null
-
-  const formattedDate = trialEndsAt.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: organization?.timezone || undefined })
-  const daysLeft = Math.ceil((trialEndsAt.getTime() - Date.now()) / DAY_MS)
-  const hasEnded = daysLeft <= 0
-
+  const { organization, mutate } = useOrganizationSettings()
+  const [, setTick] = useState(0)
+  const anchor = useMemo(
+    () => ({
+      server: organization?.serverTime
+        ? Date.parse(organization.serverTime)
+        : Date.now(),
+      local: performance.now(),
+    }),
+    [organization?.serverTime],
+  )
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => setTick((value) => value + 1),
+      60_000,
+    )
+    return () => window.clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible')
+        void mutate().catch(() => undefined)
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [mutate])
+  // Só cadastros com um estado explícito de assinatura entram neste widget.
+  // Organizações existentes (legacy) ou respostas antigas sem status ficam fora.
+  if (
+    !organization ||
+    !['pending_verification', 'trialing', 'trial_expired'].includes(
+      organization.subscriptionStatus ?? '',
+    )
+  )
+    return null
+  if (organization.subscriptionStatus === 'pending_verification')
+    return (
+      <section className="tw:mb-6 tw:rounded-xl tw:border tw:border-warning/40 tw:bg-warning/10 tw:p-4">
+        <p className="tw:font-semibold">
+          Confirme seu e-mail para ativar o condomínio.
+        </p>
+        <Link
+          to="/signup/verify"
+          className="tw:text-sm tw:font-semibold tw:text-primary tw:hover:underline"
+        >
+          Reenviar confirmação
+        </Link>
+      </section>
+    )
+  if (!organization.trialEndsAt) return null
+  const state = getTrialState(
+    organization.trialEndsAt,
+    anchor.server + performance.now() - anchor.local,
+  )
+  if (!state) return null
+  const time =
+    state.days > 0
+      ? `${state.days} ${state.days === 1 ? 'dia' : 'dias'} e ${state.hours}h`
+      : state.hours > 0
+        ? `${state.hours}h e ${state.minutes}min`
+        : `${state.minutes}min`
   return (
-    <section className="tw:flex tw:items-start tw:gap-3 tw:rounded-xl tw:border tw:border-primary/25 tw:bg-primary/5 tw:p-4" aria-label="Período de teste">
-      <CalendarClock className="tw:mt-0.5 tw:size-5 tw:shrink-0 tw:text-primary" aria-hidden="true" />
-      <div className="tw:flex tw:flex-col tw:gap-1">
-        <p className="tw:text-sm tw:font-semibold">
-          {hasEnded ? `Seu teste grátis terminou em ${formattedDate}` : `Seu teste grátis termina em ${formattedDate}`}
-          {!hasEnded && <span className="tw:font-normal tw:text-muted-foreground">{` · ${daysLeft} ${daysLeft === 1 ? "dia restante" : "dias restantes"}`}</span>}
+    <section
+      className={`tw:mb-6 tw:flex tw:flex-wrap tw:items-center tw:gap-4 tw:rounded-xl tw:border tw:p-4 ${state.urgent ? 'tw:border-warning/40 tw:bg-warning/10' : 'tw:border-primary/25 tw:bg-primary/5'}`}
+      aria-label="Período de teste"
+    >
+      <CalendarClock
+        className="tw:size-6 tw:shrink-0 tw:text-primary"
+        aria-hidden="true"
+      />
+      <div className="tw:min-w-0 tw:flex-1 tw:basis-64 tw:space-y-2">
+        <p className="tw:font-semibold">
+          {state.expired
+            ? 'Seu teste grátis terminou'
+            : `Seu teste grátis termina em ${time}`}
         </p>
-        <p className="tw:text-sm tw:leading-relaxed tw:text-muted-foreground">
-          A primeira cobrança só acontece se o condomínio confirmar que quer continuar ao fim do teste.
+        <p className="tw:text-sm tw:text-muted-foreground">
+          {organization.planName ? `Plano ${organization.planName}. ` : ''}
+          {state.expired
+            ? 'Seus dados continuam disponíveis para consulta. Escolha um plano para continuar.'
+            : 'Conheça os planos para continuar depois dos 15 dias grátis.'}
         </p>
+        <progress
+          value={state.progress}
+          max={100}
+          aria-label="Tempo de teste utilizado"
+          className="tw:h-1.5 tw:w-full tw:max-w-sm tw:appearance-none tw:overflow-hidden tw:rounded-full tw:[&::-webkit-progress-bar]:bg-primary/10 tw:[&::-webkit-progress-value]:bg-primary tw:[&::-moz-progress-bar]:bg-primary"
+        />
       </div>
+      <Link
+        to="/admin/plans"
+        className="tw:inline-flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-primary tw:px-4 tw:py-3 tw:text-sm tw:font-semibold tw:text-primary-foreground tw:no-underline tw:hover:brightness-95"
+      >
+        Ver planos e contratar
+      </Link>
     </section>
   )
 }

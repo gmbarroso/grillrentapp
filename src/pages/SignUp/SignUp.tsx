@@ -1,10 +1,13 @@
+import { AddressFields } from './AddressFields'
+import { EMPTY_ADDRESS, formatPostalCode, formatSignupAddress, signupAddressPayload, type SignupAddress } from './signupAddress'
 import type React from "react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Loader2, LockKeyhole } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
-import { useRegisterUser } from "../../hooks/user/useRegisterUser"
+import { usePlanCatalog } from "../../hooks/onboarding/usePlanCatalog"
+import { onboardingRequest, type OnboardingError } from "../../hooks/onboarding/onboarding-api"
 import { normalizeOrganizationSlug } from "../../utils/organizationSlug"
 import { meetsPasswordPolicy } from "../../utils/passwordPolicy"
 import { AccessPreview } from "./AccessPreview"
@@ -13,7 +16,6 @@ import { SignUpAside } from "./SignUpAside"
 import { Field, FormError, ReviewRow, ReviewSection, StepHeading } from "./SignUpFields"
 import {
   PASSWORD_POLICY_HINT,
-  PLANS,
   STEPS,
   TRIAL_DAYS,
   UNIT_COUNT_ERROR,
@@ -26,8 +28,6 @@ import {
   type Step,
 } from "./signupData"
 
-const DEFAULT_APARTMENT = "000"
-const DEFAULT_BLOCK = 1
 const FIELD_CLASS = "tw:h-12 tw:text-base"
 
 const SignUp = () => {
@@ -35,13 +35,31 @@ const SignUp = () => {
   const location = useLocation()
   const [initialSelection] = useState(() => getSignupPlanSelection(location.search))
   const [billingCycle, setBillingCycle] = useState<BillingCycle>(initialSelection.billingCycle)
-  const { register, isLoading } = useRegisterUser()
+  const catalog = usePlanCatalog()
+  const [isLoading, setIsLoading] = useState(false)
+  const [deliveryFailed, setDeliveryFailed] = useState(false)
+  const [confirmationMessage, setConfirmationMessage] = useState("")
+  const [resendAvailableAt, setResendAvailableAt] = useState(0)
+  const [resendSeconds, setResendSeconds] = useState(0)
+  useEffect(() => {
+    if (!resendAvailableAt) return
+    const update = () => setResendSeconds(Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000)))
+    update()
+    const timer = window.setInterval(update, 250)
+    return () => window.clearInterval(timer)
+  }, [resendAvailableAt])
+  const waitToResend = (seconds: number) => {
+    setResendSeconds(seconds)
+    setResendAvailableAt(Date.now() + seconds * 1000)
+  }
+  const requestKey = useRef<{ payload: string; key: string } | null>(null)
   const [step, setStep] = useState<Step>(1)
   const [error, setError] = useState<string | null>(null)
   const [organizationName, setOrganizationName] = useState("")
   const [organizationSlug, setOrganizationSlug] = useState("")
   const [isSlugEdited, setIsSlugEdited] = useState(false)
-  const [address, setAddress] = useState("")
+  const [address, setAddress] = useState<SignupAddress>(() => ({ ...EMPTY_ADDRESS }))
+  const [addressLoading, setAddressLoading] = useState(false)
   const [phone, setPhone] = useState("")
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -54,7 +72,7 @@ const SignUp = () => {
 
   const effectiveSlugInput = isSlugEdited ? organizationSlug : organizationName
   const organizationCode = normalizeOrganizationSlug(effectiveSlugInput)
-  const currentPlan = PLANS.find((plan) => plan.id === selectedPlanId) ?? null
+  const currentPlan = catalog.plans.find((plan) => plan.id === selectedPlanId) ?? null
 
   const applyUnitCount = (count: number) => {
     setUnitCount(count)
@@ -82,6 +100,8 @@ const SignUp = () => {
     setError(null)
 
     if (step === 1) {
+      if (addressLoading) return setError("Aguarde a busca do CEP terminar.")
+      if (address.postalCode && address.postalCode.length !== 8) return setError("Informe um CEP com 8 dígitos ou deixe o campo vazio.")
       if (!organizationName.trim()) return setError("Informe o nome do condomínio.")
       if (!organizationCode) return setError("Use um código de acesso com letras ou números.")
       const parsedUnitCount = parseUnitCount(unitCountInput)
@@ -103,13 +123,45 @@ const SignUp = () => {
   }
 
   const createOrganization = async () => {
+    if (isLoading) return
+    if (!catalog.version || catalog.error) return setError("Não foi possível atualizar os planos. Tente novamente.")
+    if (!catalog.enabled) return setError("O cadastro de condomínios ainda não está disponível. Tente novamente mais tarde.")
+    if (!currentPlan || !unitCount || !isPlanSelectable(currentPlan, unitCount)) return setError("Escolha um plano disponível.")
+    const body = { organization: { name: organizationName.trim(), slug: organizationCode, ...signupAddressPayload(address), phone: phone.trim() }, administrator: { name: name.trim(), email: email.trim().toLowerCase(), password }, unitCount, planId: currentPlan.id, billingCycle, pricingVersion: catalog.version }
+    const payload = JSON.stringify(body)
+    if (requestKey.current?.payload !== payload) requestKey.current = { payload, key: crypto.randomUUID() }
+    setIsLoading(true)
     try {
-      await register({ organizationSlug: organizationCode, name, email, password, apartment: DEFAULT_APARTMENT, block: DEFAULT_BLOCK })
+      const result = await onboardingRequest<{ message: string; emailDeliveryStatus: string }>('organizations', body, requestKey.current.key)
+      setConfirmationMessage(result.message)
+      waitToResend(60)
+      setDeliveryFailed(result.emailDeliveryStatus === "failed")
+      setPassword(""); setConfirmPassword(""); requestKey.current = null
       goTo(5)
-    } catch (err: unknown) {
-      const code = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code || "") : ""
-      setError(code === "INVALID_CONDOMINIUM_CODE" ? "Este código de acesso já está em uso. Volte e escolha outro." : "Não foi possível criar seu cadastro. Tente novamente.")
-    }
+    } catch (err) {
+      const error = err as OnboardingError
+      if (error.code === "SLUG_ALREADY_TAKEN") setStep(1)
+      if (error.code === "PRICING_CHANGED") { await catalog.reload(); setStep(2) }
+      setError(error.message || "Não foi possível criar seu cadastro. Tente novamente.")
+    } finally { setIsLoading(false) }
+  }
+
+  const resendConfirmation = async () => {
+    if (isLoading || Date.now() < resendAvailableAt) return
+    setIsLoading(true)
+    setConfirmationMessage("")
+    try {
+      const result = await onboardingRequest<{ message: string; status: string; retryAfterSeconds: number }>('resend-verification', { slug: organizationCode, email })
+      setConfirmationMessage(result.message)
+      waitToResend(result.retryAfterSeconds)
+      if (result.status === 'processed') setDeliveryFailed(false)
+    } catch (error) {
+      setConfirmationMessage(error instanceof Error ? error.message : "Não foi possível reenviar. Tente novamente.")
+      if ((error as OnboardingError).code === 'VERIFICATION_EMAIL_FAILED') {
+        setDeliveryFailed(true)
+        waitToResend(60)
+      }
+    } finally { setIsLoading(false) }
   }
 
   return (
@@ -190,20 +242,16 @@ const SignUp = () => {
                           required
                         />
                       </Field>
-                      <div className="tw:grid tw:gap-5 tw:sm:grid-cols-2">
-                        <Field label="Endereço" htmlFor="address" optional>
-                          <Input id="address" className={FIELD_CLASS} autoComplete="street-address" placeholder="Rua, número e cidade" value={address} onChange={(e) => setAddress(e.target.value)} />
-                        </Field>
-                        <Field label="Telefone" htmlFor="phone" optional>
-                          <Input id="phone" className={FIELD_CLASS} type="tel" autoComplete="tel" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                        </Field>
-                      </div>
+                      <AddressFields value={address} onChange={setAddress} onLoadingChange={setAddressLoading} />
+                      <Field label="Telefone" htmlFor="phone" optional>
+                        <Input id="phone" className={`${FIELD_CLASS} tw:sm:max-w-64`} type="tel" autoComplete="tel" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                      </Field>
                     </div>
                   </>
                 )}
 
                 {step === 2 && unitCount !== null && (
-                  <PlanStep billingCycle={billingCycle} onBillingCycleChange={setBillingCycle} unitCount={unitCount} onUnitCountChange={applyUnitCount} selectedPlan={currentPlan} onSelectPlan={selectPlan} notice={planNotice} />
+                  <PlanStep plans={catalog.plans} billingCycle={billingCycle} onBillingCycleChange={setBillingCycle} unitCount={unitCount} onUnitCountChange={applyUnitCount} selectedPlan={currentPlan} onSelectPlan={selectPlan} notice={planNotice} />
                 )}
 
                 {step === 3 && (
@@ -236,7 +284,9 @@ const SignUp = () => {
                       <ReviewSection title="Condomínio" onEdit={() => goTo(1)}>
                         <ReviewRow label="Nome" value={organizationName} />
                         <ReviewRow label="Código" value={`#${organizationCode.toUpperCase()}`} />
-                        <ReviewRow label="Endereço" value={address || "Não informado"} />
+                        <ReviewRow label="CEP" value={address.postalCode ? formatPostalCode(address.postalCode) : "Não informado"} />
+                        <ReviewRow label="Número" value={address.addressNumber || "Não informado"} />
+                        <ReviewRow label="Endereço" value={formatSignupAddress(address) || "Não informado"} />
                         <ReviewRow label="Telefone" value={phone || "Não informado"} />
                       </ReviewSection>
                       <ReviewSection title="Plano" onEdit={() => goTo(2)}>
@@ -253,6 +303,7 @@ const SignUp = () => {
                   </>
                 )}
 
+                {catalog.error && <p className="tw:text-sm tw:text-destructive">Não foi possível atualizar os planos. <Button type="button" variant="link" onClick={() => catalog.reload()}>Tentar novamente</Button></p>}
                 <FormError message={error} />
 
                 <div className="tw:flex tw:flex-col-reverse tw:gap-3 tw:sm:flex-row tw:sm:items-center tw:sm:justify-between">
@@ -263,7 +314,7 @@ const SignUp = () => {
                   ) : (
                     <span className="tw:hidden tw:sm:block" />
                   )}
-                  <Button type="submit" className="tw:h-11 tw:px-6" disabled={isLoading} aria-busy={isLoading}>
+                  <Button type="submit" className="tw:h-11 tw:px-6" disabled={isLoading || addressLoading} aria-busy={isLoading || addressLoading}>
                     {isLoading && <Loader2 className="tw:animate-spin" aria-hidden="true" />}
                     {step === 4 ? (isLoading ? "Criando cadastro" : "Criar cadastro") : step === 2 ? "Continuar para a configuração" : "Continuar"}
                     {step < 4 && <ArrowRight aria-hidden="true" />}
@@ -277,20 +328,22 @@ const SignUp = () => {
                 </span>
                 <div className="tw:flex tw:flex-col tw:gap-3">
                   <h2 id="signup-success-title" className="tw:text-balance tw:text-3xl tw:font-semibold tw:tracking-tight">
-                    {organizationName} está pronto
+                    Confira seu e-mail
                   </h2>
                   <p className="tw:text-pretty tw:text-base tw:leading-relaxed tw:text-muted-foreground">
-                    Compartilhe o código abaixo com os moradores. Eles vão usá-lo para entrar no Seu.Zé.
+                    {deliveryFailed ? `Seu cadastro foi salvo, mas não conseguimos enviar a confirmação para ${email}. Você pode tentar reenviar em um minuto.` : `Enviamos um link para ${email}. Confirme seu e-mail para ativar ${organizationName} e começar a usar.`}
                   </p>
                 </div>
                 <AccessPreview organizationName={organizationName} organizationCode={organizationCode} planName={currentPlan?.name} className="tw:w-full tw:text-left tw:shadow-lg" />
                 <div className="tw:flex tw:w-full tw:items-start tw:gap-3 tw:rounded-xl tw:bg-muted tw:p-4 tw:text-left">
                   <CalendarClock className="tw:mt-0.5 tw:size-5 tw:shrink-0 tw:text-primary" aria-hidden="true" />
                   <p className="tw:text-sm tw:leading-relaxed tw:text-muted-foreground">
-                    <span className="tw:font-semibold tw:text-foreground">Seu teste de {TRIAL_DAYS} dias ainda não começou.</span> Ele começa quando a configuração estiver concluída e você puder convidar os moradores. Nenhum dado de pagamento é necessário.
+                    <span className="tw:font-semibold tw:text-foreground">Seu teste de {TRIAL_DAYS} dias ainda não começou.</span> Ele começa quando você confirmar o e-mail do administrador. Nenhum dado de pagamento é necessário.
                   </p>
                 </div>
-                <Button type="button" className="tw:h-11 tw:w-full" onClick={() => navigate("/login")}>
+                <Button type="button" className="tw:h-11 tw:w-full" onClick={resendConfirmation} disabled={isLoading || resendSeconds > 0}>{isLoading ? "Reenviando…" : resendSeconds > 0 ? `Reenviar em ${resendSeconds}s` : "Reenviar confirmação"}</Button>
+                <p role="status" className="tw:text-sm tw:empty:hidden">{confirmationMessage}</p>
+                <Button type="button" variant="secondary" className="tw:h-11 tw:w-full" onClick={() => navigate("/login")}>
                   Ir para o login <ArrowRight aria-hidden="true" />
                 </Button>
               </section>

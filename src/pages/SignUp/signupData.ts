@@ -60,3 +60,39 @@ export const formatPrice = (value: number): string => `R$ ${value.toLocaleString
 export const UNIT_COUNT_ERROR = "Informe a quantidade de unidades com um número inteiro maior que zero."
 
 export const PASSWORD_POLICY_HINT = "Use 8+ caracteres, com 1 letra maiúscula, 1 número e 1 caractere especial."
+
+export type BillingCycle = "monthly" | "annual"
+export const ANNUAL_DISCOUNT_PERCENT = 5
+
+export const getPlanPricing = (plan: Plan, cycle: BillingCycle) => {
+  const fullYearCents = Math.round(plan.monthlyPrice * 100) * 12
+  const annualCents = Math.round(fullYearCents * (100 - ANNUAL_DISCOUNT_PERCENT) / 100)
+  return {
+    monthlyEquivalent: cycle === "annual" ? annualCents / 1200 : plan.monthlyPrice,
+    total: cycle === "annual" ? annualCents / 100 : plan.monthlyPrice,
+    annualSavings: (fullYearCents - annualCents) / 100,
+  }
+}
+
+export const formatMoney = (value: number): string => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+
+export const describePlanPrice = (plan: Plan, cycle: BillingCycle): string => {
+  const price = getPlanPricing(plan, cycle)
+  return cycle === "annual"
+    ? `${formatMoney(price.total)}/ano · equivalente a ${formatMoney(price.monthlyEquivalent)}/mês · 5% de desconto`
+    : `${formatMoney(price.total)}/mês`
+}
+
+export const getRecommendedPlan = (unitCount: number): Plan | null =>
+  getApplicablePlans(unitCount).filter(isPlanAvailable).sort((a, b) => a.monthlyPrice - b.monthlyPrice)[0] ?? null
+
+export const getSignupPlanSelection = (search: string) => {
+  const params = new URLSearchParams(search)
+  const unitCount = parseUnitCount(params.get("units") ?? "")
+  const requestedPlan = PLANS.find((plan) => plan.id === params.get("plan"))
+  return {
+    unitCount,
+    planId: unitCount !== null && requestedPlan && isPlanSelectable(requestedPlan, unitCount) ? requestedPlan.id : null,
+    billingCycle: params.get("billing") === "annual" ? "annual" as const : "monthly" as const,
+  }
+}

@@ -71,7 +71,7 @@ const MyReservations = () => {
         description="Aqui você cria reservas e acompanha as próximas reservas. Para cancelar, use o botão de remover na reserva e confirme a ação."
         stepIndex={6}
         totalSteps={10}
-        backTo="/?startTour=1&tourStep=5"
+        backTo="/dashboard?startTour=1&tourStep=5"
         nextTo="/profile?startTour=1&tourStep=7"
       />
 

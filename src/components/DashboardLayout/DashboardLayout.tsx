@@ -54,7 +54,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const pageTitle = useMemo(() => {
     const labels: Record<string, string> = {
-      "/": "Início",
+      "/dashboard": "Início",
       "/mybookeddates": "Minhas reservas",
       "/notices": "Avisos",
       "/profile": "Perfil",
@@ -127,7 +127,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   }, [isMobileViewport])
 
   const primaryNav: DashboardSidebarNavItem[] = [
-    { label: "Início", to: "/", icon: House },
+    { label: "Início", to: "/dashboard", icon: House },
     { label: "Minhas reservas", to: "/mybookeddates", icon: CalendarDays },
     { label: "Avisos", to: "/notices", icon: Bell, hasNew: hasUnread },
     { label: "Perfil", to: "/profile", icon: CircleUserRound },

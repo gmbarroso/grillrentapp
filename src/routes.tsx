@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useRef } from "react"
+import { lazy, Suspense, useEffect, useRef } from "react"
 import { Route, Routes, Navigate, useLocation, Outlet } from "react-router-dom"
 import { useAuth } from "./context/AuthContext"
 import {
@@ -31,6 +31,8 @@ import {
 } from "./pages"
 import { DashboardHomeSkeleton, DashboardLayout, LoadingSpinner } from "./components"
 import { styles as uiStyles } from "./routes.styles"
+
+const Landing = lazy(() => import('./pages/Landing/Landing'))
 
 const resolveOnboardingRoute = (flags: {
   mustProvideEmail: boolean
@@ -69,7 +71,7 @@ const ProtectedDashboardLayout: React.FC = () => {
     && !hasSeenOnboardingWelcome(user.id)
 
   if (!isAuthResolved) {
-    if (location.pathname === "/") {
+    if (location.pathname === "/dashboard") {
       return <DashboardHomeSkeleton />
     }
 
@@ -80,7 +82,7 @@ const ProtectedDashboardLayout: React.FC = () => {
     return <Navigate to="/login" replace />
   }
   if (user?.role !== "admin" && location.pathname.startsWith("/admin/")) {
-    return <Navigate to="/" replace />
+    return <Navigate to="/dashboard" replace />
   }
   if (
     user?.role === "resident"
@@ -108,7 +110,7 @@ const ProtectedOnboardingLayout: React.FC = () => {
     && onboarding.onboardingRequired
     && !hasSeenOnboardingWelcome(user?.id)
   if (!isAuthResolved) {
-    if (location.pathname === "/") {
+    if (location.pathname === "/dashboard") {
       return <DashboardHomeSkeleton />
     }
 
@@ -119,10 +121,10 @@ const ProtectedOnboardingLayout: React.FC = () => {
     return <Navigate to="/login" replace />
   }
   if (user?.role !== "resident") {
-    return <Navigate to="/" replace />
+    return <Navigate to="/dashboard" replace />
   }
   if (!onboarding.onboardingRequired) {
-    return <Navigate to="/" replace />
+    return <Navigate to="/dashboard" replace />
   }
   if (location.pathname === "/onboarding/welcome" && !shouldShowWelcome) {
     return <Navigate to={resolveOnboardingRoute(onboarding)} replace />
@@ -168,6 +170,7 @@ const LogoutRoute: React.FC = () => {
 export const AppRoutes = () => {
   return (
     <Routes>
+      <Route path="/" element={<Suspense fallback={<LoadingSpinner />}><Landing /></Suspense>} />
       <Route path="/login" element={<LoginScreen />} />
       <Route path="/logout" element={<LogoutRoute />} />
       <Route path="/forgot-password" element={<ForgotPasswordRequest />} />
@@ -180,7 +183,7 @@ export const AppRoutes = () => {
         <Route path="/onboarding/change-password" element={<OnboardingChangePassword />} />
       </Route>
       <Route element={<ProtectedDashboardLayout />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/dashboard" element={<Home />} />
         <Route path="/mybookeddates" element={<MyReservations />} />
         <Route path="/notices" element={<Notices />} />
         <Route path="/profile" element={<Profile />} />

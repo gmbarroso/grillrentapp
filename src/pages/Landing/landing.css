@@ -1,0 +1,194 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss/theme.css' layer(theme) prefix(lp);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(lp);
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --font-sans: 'DM Sans', sans-serif;
+  --font-heading: 'Manrope', sans-serif;
+}
+
+.seuze-landing {
+  color-scheme: light;
+  --background: oklch(0.985 0.006 250);
+  --foreground: oklch(0.19 0.035 252);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.19 0.035 252);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.19 0.035 252);
+  --primary: oklch(0.43 0.17 255);
+  --primary-foreground: oklch(0.99 0.01 250);
+  --secondary: oklch(0.72 0.16 151);
+  --secondary-foreground: oklch(0.18 0.07 151);
+  --muted: oklch(0.95 0.012 250);
+  --muted-foreground: oklch(0.48 0.045 250);
+  --accent: oklch(0.95 0.035 151);
+  --accent-foreground: oklch(0.25 0.08 151);
+  --border: oklch(0.88 0.025 250);
+  --input: oklch(0.88 0.025 250);
+  --ring: oklch(0.43 0.17 255);
+  --radius: 0.8rem;
+}
+
+@layer base {
+ .seuze-landing { font-family: 'DM Sans', sans-serif; font-size: 1rem; line-height: 1.5; }
+ .seuze-landing *, .seuze-landing *::before, .seuze-landing *::after { box-sizing: border-box; border: 0 solid var(--border); }
+ .seuze-landing :where(h1,h2,h3,h4,h5,h6,p,figure,ul,ol) { margin: 0; font-size: inherit; font-weight: inherit; }
+ .seuze-landing :where(ul,ol) { padding: 0; list-style: none; }
+ .seuze-landing :where(h1,h2,h3) { font-family: 'Manrope', sans-serif; }
+ .seuze-landing :where(button,input) { font: inherit; color: inherit; background: transparent; border-radius: 0; }
+ .seuze-landing button { cursor: pointer; }
+ .seuze-landing a { text-decoration: none; }
+ .seuze-landing :where(img,svg) { display: block; vertical-align: middle; }
+ .seuze-landing img { max-width: 100%; height: auto; }
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready .seuze-landing [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 1.25rem, 0);
+    transition: opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  html.reveal-ready .seuze-landing [data-reveal="left"] { transform: translate3d(-1.5rem, 0, 0); }
+  html.reveal-ready .seuze-landing [data-reveal="right"] { transform: translate3d(1.5rem, 0, 0); }
+  html.reveal-ready .seuze-landing [data-reveal].is-visible { opacity: 1; transform: translate3d(0, 0, 0); }
+  html.reveal-ready .seuze-landing [data-reveal-delay="1"] { transition-delay: 100ms; }
+  html.reveal-ready .seuze-landing [data-reveal-delay="2"] { transition-delay: 200ms; }
+  html.reveal-ready .seuze-landing [data-reveal-delay="3"] { transition-delay: 300ms; }
+  html.reveal-ready .seuze-landing [data-reveal-delay="4"] { transition-delay: 450ms; }
+
+  html.reveal-ready .seuze-landing [data-reveal="card"] {
+    transform: perspective(900px) translate3d(0, 3.5rem, 0) rotateX(22deg) scale(0.95);
+    transform-origin: 50% 100%;
+    transition-duration: 900ms;
+    transition-delay: calc(var(--card-index, 0) * 90ms);
+  }
+
+  html.reveal-ready .seuze-landing [data-reveal="card"].is-visible {
+    transform: perspective(900px) translate3d(0, 0, 0) rotateX(0) scale(1);
+  }
+
+  .line-mask { display: block; overflow: hidden; padding-bottom: 0.08em; }
+  .line-mask > span { display: inline-block; animation: line-rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+  @keyframes line-rise {
+    from { transform: translateY(110%); }
+    to { transform: translateY(0); }
+  }
+
+  .product-preview-float {
+    animation: product-preview-float 7s ease-in-out 1600ms infinite;
+  }
+
+  .product-preview-float:hover { animation-play-state: paused; }
+
+  @keyframes product-preview-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.4rem); }
+  }
+
+  .hero-note { animation: note-in 800ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+
+  @keyframes note-in {
+    from { opacity: 0; transform: perspective(700px) translate3d(0, 2.5rem, 0) rotateX(35deg) rotateZ(-4deg) scale(0.9); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .story-section {
+    --story-progress: 0;
+  }
+
+  .story-stage { perspective: 1100px; }
+
+  .story-card {
+    --local: clamp(0, (var(--story-progress) * 4 - var(--i)) * 1.8, 1);
+    opacity: var(--local);
+    transform: translate3d(0, calc((1 - var(--local)) * 5rem), calc((1 - var(--local)) * -8rem)) rotateX(calc((1 - var(--local)) * 38deg)) rotateZ(calc((1 - var(--local)) * -3deg));
+    transform-origin: 50% 100%;
+    will-change: transform, opacity;
+  }
+
+  .story-row {
+    --row: clamp(0, (var(--story-progress) * 4 - 3 - var(--r) * 0.18) * 5, 1);
+    opacity: calc(0.25 + var(--row) * 0.75);
+    transform: translateX(calc((1 - var(--row)) * 1.5rem));
+  }
+
+  .story-bar {
+    transform: scaleX(clamp(0, var(--story-progress) * 4 - var(--i), 1));
+  }
+
+  .hero-panel {
+    background-color: var(--muted);
+    background-image:
+      radial-gradient(55% 45% at 28% 30%, color-mix(in oklab, var(--primary) 13%, transparent), transparent 70%),
+      radial-gradient(45% 45% at 78% 72%, color-mix(in oklab, var(--secondary) 16%, transparent), transparent 70%);
+  }
+
+  .story-swap { animation: story-swap 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+  @keyframes story-swap {
+    from { opacity: 0; transform: translateY(0.75rem); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .story-bar { transform: scaleX(clamp(0, var(--story-progress) * 4 - var(--i), 1)); }
+}
+
+/* Cadastro em destaque, com contraste consistente nos temas da aplicação. */
+.seuze-landing .signup-cta {
+  background-color: #16824b;
+  color: #fff;
+}
+
+.seuze-landing .signup-cta:hover {
+  background-color: #11683c;
+}
+
+.seuze-landing .signup-cta:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Os cards de planos compartilham o componente do cadastro, com as cores claras da landing. */
+.seuze-landing .landing-pricing {
+  --surface-base: var(--background);
+  --surface-elevated: var(--card);
+  --surface-subtle: var(--muted);
+  --surface-muted: var(--muted);
+  --text-primary: var(--foreground);
+  --text-secondary: var(--muted-foreground);
+  --border-default: var(--border);
+  --accent-primary: var(--primary);
+  --accent-success: #16824b;
+  --ui-primary-foreground: #fff;
+}

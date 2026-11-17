@@ -2,9 +2,10 @@ import { useState } from "react"
 import { Building2, Info, Pencil } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
+import { BillingToggle } from "./BillingToggle"
 import { PlanPicker } from "./PlanPicker"
 import { StepHeading } from "./SignUpFields"
-import { TRIAL_DAYS, UNIT_COUNT_ERROR, formatPrice, formatUnitCount, getApplicablePlans, parseUnitCount, type Plan } from "./signupData"
+import { TRIAL_DAYS, UNIT_COUNT_ERROR, describePlanPrice, formatUnitCount, getApplicablePlans, parseUnitCount, type BillingCycle, type Plan } from "./signupData"
 
 interface PlanStepProps {
   unitCount: number
@@ -12,9 +13,11 @@ interface PlanStepProps {
   selectedPlan: Plan | null
   onSelectPlan: (planId: string) => void
   notice: string | null
+  billingCycle: BillingCycle
+  onBillingCycleChange: (cycle: BillingCycle) => void
 }
 
-export function PlanStep({ unitCount, onUnitCountChange, selectedPlan, onSelectPlan, notice }: PlanStepProps) {
+export function PlanStep({ unitCount, onUnitCountChange, selectedPlan, onSelectPlan, notice, billingCycle, onBillingCycleChange }: PlanStepProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(String(unitCount))
   const [draftError, setDraftError] = useState<string | null>(null)
@@ -93,7 +96,8 @@ export function PlanStep({ unitCount, onUnitCountChange, selectedPlan, onSelectP
         )}
       </div>
 
-      <PlanPicker plans={plans} value={selectedPlan?.id ?? null} onChange={onSelectPlan} />
+      <BillingToggle value={billingCycle} onChange={onBillingCycleChange} />
+      <PlanPicker plans={plans} value={selectedPlan?.id ?? null} onChange={onSelectPlan} billingCycle={billingCycle} />
 
       <div aria-live="polite">
         {selectedPlan && (
@@ -102,7 +106,7 @@ export function PlanStep({ unitCount, onUnitCountChange, selectedPlan, onSelectP
               {selectedPlan.name} <span className="tw:font-normal tw:text-muted-foreground">· {formatUnitCount(unitCount)}</span>
             </p>
             <p className="tw:text-sm tw:leading-relaxed tw:text-muted-foreground">
-              <span className="tw:font-semibold tw:text-success">R$ 0 durante o teste</span> · {formatPrice(selectedPlan.monthlyPrice)}/mês se você decidir continuar
+              <span className="tw:font-semibold tw:text-success">R$ 0 durante o teste</span> · {describePlanPrice(selectedPlan, billingCycle)} se você decidir continuar
             </p>
           </div>
         )}

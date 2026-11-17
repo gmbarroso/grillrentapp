@@ -1,4 +1,4 @@
-import { BrowserRouter as Router } from "react-router-dom"
+import { BrowserRouter as Router, useLocation } from "react-router-dom"
 import { I18nextProvider } from "react-i18next"
 import { SWRConfig } from "swr"
 import i18n from "./i18n"
@@ -11,6 +11,9 @@ import { swrConfig } from "./config/swr-config"
 
 // Cada rota define sua estrutura: painel, autenticação ou primeiro acesso.
 function AppContent() {
+  const { pathname } = useLocation()
+  if (pathname === "/") return <AppRoutes />
+
   return (
     <div className="shadcn-pilot tw:flex tw:min-h-dvh tw:flex-col tw:bg-background tw:text-foreground">
       <main className="tw:flex-1"><AppRoutes /></main>

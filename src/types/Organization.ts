@@ -11,6 +11,10 @@ export interface OrganizationSettings {
   openingTime?: string | null
   closingTime?: string | null
   logoUrl?: string | null
+  unitCount?: number | null
+  planId?: string | null
+  trialStartedAt?: string | null
+  trialEndsAt?: string | null
   createdAt?: string
   updatedAt?: string
 }

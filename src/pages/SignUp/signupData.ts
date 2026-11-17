@@ -1,40 +1,62 @@
 export type Step = 1 | 2 | 3 | 4 | 5
 
 export const STEPS = [
-  { label: "Condomínio", description: "Nome e código de acesso" },
+  { label: "Condomínio", description: "Nome, código e unidades" },
+  { label: "Plano", description: "15 dias grátis" },
   { label: "Administrador", description: "Quem cuida da gestão" },
-  { label: "Plano", description: "Assinatura mensal" },
   { label: "Revisão", description: "Confira e confirme" },
 ] as const
 
-export const PLANS = [
-  {
-    id: "essencial",
-    name: "Essencial",
-    price: "89",
-    description: "Para organizar a rotina",
-    units: "Até 50 unidades",
-    features: ["Avisos e comunicados", "Reservas de espaços", "Gestão de moradores"],
-  },
-  {
-    id: "gestao",
-    name: "Gestão",
-    price: "149",
-    description: "Mais controle para crescer",
-    units: "Até 150 unidades",
-    features: ["Tudo do Essencial", "Comunicação por WhatsApp", "Relatórios administrativos"],
-    recommended: true,
-  },
-  {
-    id: "completo",
-    name: "Completo",
-    price: "249",
-    description: "Para toda a operação",
-    units: "Unidades ilimitadas",
-    features: ["Tudo do Gestão", "Suporte prioritário", "Configurações avançadas"],
-  },
-] as const
+export const TRIAL_DAYS = 15
+export const MAX_UNIT_COUNT = 100000
 
-export type Plan = (typeof PLANS)[number]
+export type PlanModule = "reservas" | "comunicacao" | "estoque" | "financeiro"
+
+export const MODULE_LABELS: Record<PlanModule, string> = {
+  reservas: "Reservas de áreas comuns",
+  comunicacao: "Centralização da comunicação",
+  estoque: "Controle de estoque",
+  financeiro: "Gestão financeira",
+}
+
+// Módulos já entregues no app; planos que dependem de outros ficam visíveis, mas sem seleção.
+export const AVAILABLE_MODULES: ReadonlySet<PlanModule> = new Set(["reservas", "comunicacao"])
+
+export interface Plan {
+  id: string
+  name: string
+  monthlyPrice: number
+  minUnits: number
+  maxUnits: number | null
+  modules: PlanModule[]
+}
+
+export const PLANS: Plan[] = [
+  { id: "essencial-ate-80", name: "Essencial", monthlyPrice: 99, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao"] },
+  { id: "essencial-estoque-ate-80", name: "Essencial + Estoque", monthlyPrice: 149, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao", "estoque"] },
+  { id: "essencial-81-mais", name: "Essencial", monthlyPrice: 189, minUnits: 81, maxUnits: null, modules: ["reservas", "comunicacao"] },
+  { id: "completo", name: "Completo", monthlyPrice: 299, minUnits: 1, maxUnits: null, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
+]
+
+export const getApplicablePlans = (unitCount: number): Plan[] =>
+  PLANS.filter((plan) => unitCount >= plan.minUnits && (plan.maxUnits === null || unitCount <= plan.maxUnits))
+
+export const isPlanAvailable = (plan: Plan): boolean => plan.modules.every((module) => AVAILABLE_MODULES.has(module))
+
+export const isPlanSelectable = (plan: Plan, unitCount: number): boolean =>
+  isPlanAvailable(plan) && getApplicablePlans(unitCount).some((item) => item.id === plan.id)
+
+export const parseUnitCount = (value: string): number | null => {
+  const trimmed = value.trim()
+  if (!/^\d+$/.test(trimmed)) return null
+  const parsed = Number(trimmed)
+  return parsed > 0 && parsed <= MAX_UNIT_COUNT ? parsed : null
+}
+
+export const formatUnitCount = (count: number): string => `${count.toLocaleString("pt-BR")} ${count === 1 ? "unidade" : "unidades"}`
+
+export const formatPrice = (value: number): string => `R$ ${value.toLocaleString("pt-BR")}`
+
+export const UNIT_COUNT_ERROR = "Informe a quantidade de unidades com um número inteiro maior que zero."
 
 export const PASSWORD_POLICY_HINT = "Use 8+ caracteres, com 1 letra maiúscula, 1 número e 1 caractere especial."

@@ -1,17 +1,28 @@
 import type React from "react"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowLeft, ArrowRight, CheckCircle2, CreditCard, Loader2, LockKeyhole } from "lucide-react"
+import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Loader2, LockKeyhole } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
 import { useRegisterUser } from "../../hooks/user/useRegisterUser"
 import { normalizeOrganizationSlug } from "../../utils/organizationSlug"
 import { meetsPasswordPolicy } from "../../utils/passwordPolicy"
 import { AccessPreview } from "./AccessPreview"
-import { PlanPicker } from "./PlanPicker"
+import { PlanStep } from "./PlanStep"
 import { SignUpAside } from "./SignUpAside"
 import { Field, FormError, ReviewRow, ReviewSection, StepHeading } from "./SignUpFields"
-import { PASSWORD_POLICY_HINT, PLANS, STEPS, type Step } from "./signupData"
+import {
+  PASSWORD_POLICY_HINT,
+  PLANS,
+  STEPS,
+  TRIAL_DAYS,
+  UNIT_COUNT_ERROR,
+  formatPrice,
+  formatUnitCount,
+  isPlanSelectable,
+  parseUnitCount,
+  type Step,
+} from "./signupData"
 
 const DEFAULT_APARTMENT = "000"
 const DEFAULT_BLOCK = 1
@@ -31,11 +42,29 @@ const SignUp = () => {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [selectedPlan, setSelectedPlan] = useState<string>("gestao")
+  const [unitCountInput, setUnitCountInput] = useState("")
+  const [unitCount, setUnitCount] = useState<number | null>(null)
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null)
+  const [planNotice, setPlanNotice] = useState<string | null>(null)
 
   const effectiveSlugInput = isSlugEdited ? organizationSlug : organizationName
   const organizationCode = normalizeOrganizationSlug(effectiveSlugInput)
-  const currentPlan = PLANS.find((plan) => plan.id === selectedPlan) ?? PLANS[1]
+  const currentPlan = PLANS.find((plan) => plan.id === selectedPlanId) ?? null
+
+  const applyUnitCount = (count: number) => {
+    setUnitCount(count)
+    setUnitCountInput(String(count))
+    if (currentPlan && !isPlanSelectable(currentPlan, count)) {
+      setSelectedPlanId(null)
+      setPlanNotice(`O plano ${currentPlan.name} de ${formatPrice(currentPlan.monthlyPrice)}/mês não se aplica a ${formatUnitCount(count)}. Escolha um plano novamente.`)
+    }
+  }
+
+  const selectPlan = (planId: string) => {
+    setSelectedPlanId(planId)
+    setPlanNotice(null)
+    setError(null)
+  }
 
   const goTo = (target: Step) => {
     setError(null)
@@ -50,15 +79,21 @@ const SignUp = () => {
     if (step === 1) {
       if (!organizationName.trim()) return setError("Informe o nome do condomínio.")
       if (!organizationCode) return setError("Use um código de acesso com letras ou números.")
+      const parsedUnitCount = parseUnitCount(unitCountInput)
+      if (parsedUnitCount === null) return setError(UNIT_COUNT_ERROR)
+      applyUnitCount(parsedUnitCount)
       return goTo(2)
     }
     if (step === 2) {
+      if (!currentPlan || unitCount === null || !isPlanSelectable(currentPlan, unitCount)) return setError("Escolha um plano para continuar.")
+      return goTo(3)
+    }
+    if (step === 3) {
       if (!name.trim() || !email.trim()) return setError("Preencha seu nome e e-mail.")
       if (!meetsPasswordPolicy(password)) return setError(PASSWORD_POLICY_HINT)
       if (password !== confirmPassword) return setError("As senhas não conferem.")
-      return goTo(3)
+      return goTo(4)
     }
-    if (step === 3) return goTo(4)
     if (step === 4) void createOrganization()
   }
 
@@ -75,7 +110,7 @@ const SignUp = () => {
   return (
     <main className="shadcn-pilot tw:min-h-dvh tw:bg-background tw:text-foreground">
       <div className="tw:grid tw:min-h-dvh tw:lg:grid-cols-[minmax(380px,5fr)_7fr]">
-        <SignUpAside step={step} organizationName={organizationName} organizationCode={organizationCode} planName={currentPlan.name} />
+        <SignUpAside step={step} organizationName={organizationName} organizationCode={organizationCode} planName={currentPlan?.name} />
 
         <div className="tw:flex tw:min-h-dvh tw:flex-col tw:px-5 tw:py-6 tw:sm:px-10 tw:lg:px-16 tw:lg:py-10">
           <header className="tw:flex tw:items-center tw:justify-between tw:gap-4">
@@ -137,6 +172,19 @@ const SignUp = () => {
                           />
                         </div>
                       </Field>
+                      <Field label="Quantas unidades seu condomínio tem?" htmlFor="unitCount" hint="Conte todas as unidades: apartamentos, casas ou salas comerciais.">
+                        <Input
+                          id="unitCount"
+                          className={`${FIELD_CLASS} tw:sm:max-w-48`}
+                          inputMode="numeric"
+                          autoComplete="off"
+                          placeholder="Ex.: 48"
+                          value={unitCountInput}
+                          onChange={(e) => setUnitCountInput(e.target.value.replace(/\D/g, ""))}
+                          aria-describedby="unitCount-hint"
+                          required
+                        />
+                      </Field>
                       <div className="tw:grid tw:gap-5 tw:sm:grid-cols-2">
                         <Field label="Endereço" htmlFor="address" optional>
                           <Input id="address" className={FIELD_CLASS} autoComplete="street-address" placeholder="Rua, número e cidade" value={address} onChange={(e) => setAddress(e.target.value)} />
@@ -149,9 +197,13 @@ const SignUp = () => {
                   </>
                 )}
 
-                {step === 2 && (
+                {step === 2 && unitCount !== null && (
+                  <PlanStep unitCount={unitCount} onUnitCountChange={applyUnitCount} selectedPlan={currentPlan} onSelectPlan={selectPlan} notice={planNotice} />
+                )}
+
+                {step === 3 && (
                   <>
-                    <StepHeading step={2} title="Quem vai administrar?" description="Você será o primeiro administrador e poderá convidar outras pessoas depois." />
+                    <StepHeading step={3} title="Quem vai administrar?" description="Você será o primeiro administrador e poderá convidar outras pessoas depois." />
                     <div className="tw:flex tw:flex-col tw:gap-5">
                       <Field label="Nome completo" htmlFor="adminName">
                         <Input id="adminName" className={FIELD_CLASS} autoComplete="name" placeholder="Maria Souza" value={name} onChange={(e) => setName(e.target.value)} autoFocus required />
@@ -172,14 +224,6 @@ const SignUp = () => {
                   </>
                 )}
 
-                {step === 3 && (
-                  <>
-                    <StepHeading step={3} title="Escolha o plano" description="Planos mensais que acompanham o tamanho do seu condomínio. Você pode mudar quando quiser." />
-                    <PlanPicker value={selectedPlan} onChange={setSelectedPlan} />
-                    <p className="tw:-mt-4 tw:text-xs tw:leading-relaxed tw:text-muted-foreground">Valores ilustrativos. A escolha do plano ainda não inicia nenhuma cobrança.</p>
-                  </>
-                )}
-
                 {step === 4 && (
                   <>
                     <StepHeading step={4} title="Tudo certo para começar?" description="Confira as informações antes de criar o acesso." />
@@ -190,12 +234,14 @@ const SignUp = () => {
                         <ReviewRow label="Endereço" value={address || "Não informado"} />
                         <ReviewRow label="Telefone" value={phone || "Não informado"} />
                       </ReviewSection>
-                      <ReviewSection title="Administrador" onEdit={() => goTo(2)}>
+                      <ReviewSection title="Plano" onEdit={() => goTo(2)}>
+                        <ReviewRow label="Plano" value={currentPlan?.name ?? "Não selecionado"} />
+                        <ReviewRow label="Unidades" value={unitCount !== null ? formatUnitCount(unitCount) : "Não informado"} />
+                        <ReviewRow label="Valor" value={currentPlan ? `R$ 0 durante o teste · ${formatPrice(currentPlan.monthlyPrice)}/mês se você decidir continuar` : "—"} />
+                      </ReviewSection>
+                      <ReviewSection title="Administrador" onEdit={() => goTo(3)}>
                         <ReviewRow label="Nome" value={name} />
                         <ReviewRow label="E-mail" value={email} />
-                      </ReviewSection>
-                      <ReviewSection title="Plano" onEdit={() => goTo(3)}>
-                        <ReviewRow label={currentPlan.name} value={`R$ ${currentPlan.price}/mês · ${currentPlan.units}`} />
                       </ReviewSection>
                     </div>
                   </>
@@ -213,7 +259,7 @@ const SignUp = () => {
                   )}
                   <Button type="submit" className="tw:h-11 tw:px-6" disabled={isLoading} aria-busy={isLoading}>
                     {isLoading && <Loader2 className="tw:animate-spin" aria-hidden="true" />}
-                    {step === 4 ? (isLoading ? "Criando cadastro" : "Criar cadastro") : "Continuar"}
+                    {step === 4 ? (isLoading ? "Criando cadastro" : "Criar cadastro") : step === 2 ? "Continuar para a configuração" : "Continuar"}
                     {step < 4 && <ArrowRight aria-hidden="true" />}
                   </Button>
                 </div>
@@ -231,11 +277,11 @@ const SignUp = () => {
                     Compartilhe o código abaixo com os moradores. Eles vão usá-lo para entrar no Seu.Zé.
                   </p>
                 </div>
-                <AccessPreview organizationName={organizationName} organizationCode={organizationCode} planName={currentPlan.name} className="tw:w-full tw:text-left tw:shadow-lg" />
+                <AccessPreview organizationName={organizationName} organizationCode={organizationCode} planName={currentPlan?.name} className="tw:w-full tw:text-left tw:shadow-lg" />
                 <div className="tw:flex tw:w-full tw:items-start tw:gap-3 tw:rounded-xl tw:bg-muted tw:p-4 tw:text-left">
-                  <CreditCard className="tw:mt-0.5 tw:size-5 tw:shrink-0 tw:text-primary" aria-hidden="true" />
+                  <CalendarClock className="tw:mt-0.5 tw:size-5 tw:shrink-0 tw:text-primary" aria-hidden="true" />
                   <p className="tw:text-sm tw:leading-relaxed tw:text-muted-foreground">
-                    <span className="tw:font-semibold tw:text-foreground">Assinatura pendente.</span> A cobrança do plano {currentPlan.name} será ativada quando o checkout for conectado.
+                    <span className="tw:font-semibold tw:text-foreground">Seu teste de {TRIAL_DAYS} dias ainda não começou.</span> Ele começa quando a configuração estiver concluída e você puder convidar os moradores. Nenhum dado de pagamento é necessário.
                   </p>
                 </div>
                 <Button type="button" className="tw:h-11 tw:w-full" onClick={() => navigate("/login")}>

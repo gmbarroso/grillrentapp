@@ -7,7 +7,7 @@ interface SignUpAsideProps {
   step: Step
   organizationName: string
   organizationCode: string
-  planName: string
+  planName?: string
 }
 
 export function SignUpAside({ step, organizationName, organizationCode, planName }: SignUpAsideProps) {
@@ -64,7 +64,7 @@ export function SignUpAside({ step, organizationName, organizationCode, planName
 
       <div className="tw:mt-auto tw:flex tw:flex-col tw:gap-3">
         <span className="tw:text-xs tw:font-semibold tw:uppercase tw:tracking-widest tw:text-brand-foreground/60">Prévia ao vivo</span>
-        <AccessPreview organizationName={organizationName} organizationCode={organizationCode} planName={step >= 3 ? planName : undefined} />
+        <AccessPreview organizationName={organizationName} organizationCode={organizationCode} planName={step >= 2 ? planName : undefined} />
       </div>
     </aside>
   )

@@ -1,31 +1,45 @@
 import { Check } from "lucide-react"
 import { cn } from "../../lib/utils"
-import { PLANS } from "./signupData"
+import { MODULE_LABELS, formatPrice, isPlanAvailable, type Plan } from "./signupData"
 
 interface PlanPickerProps {
-  value: string
+  plans: Plan[]
+  value: string | null
   onChange: (planId: string) => void
 }
 
-export function PlanPicker({ value, onChange }: PlanPickerProps) {
+export function PlanPicker({ plans, value, onChange }: PlanPickerProps) {
   return (
     <fieldset className="tw:m-0 tw:flex tw:flex-col tw:gap-3 tw:p-0">
-      <legend className="tw:sr-only">Planos mensais</legend>
-      {PLANS.map((plan) => {
-        const isSelected = value === plan.id
+      <legend className="tw:sr-only">Planos disponíveis para teste</legend>
+      {plans.map((plan) => {
+        const isAvailable = isPlanAvailable(plan)
+        const isSelected = isAvailable && value === plan.id
+        const unitRange = plan.maxUnits ? `Até ${plan.maxUnits} unidades` : plan.minUnits > 1 ? `A partir de ${plan.minUnits} unidades` : "Qualquer quantidade de unidades"
         return (
           <label
             key={plan.id}
             className={cn(
-              "tw:relative tw:flex tw:cursor-pointer tw:flex-col tw:gap-4 tw:rounded-xl tw:border tw:bg-card tw:p-5 tw:transition-[border-color,box-shadow] tw:has-[:focus-visible]:ring-[3px] tw:has-[:focus-visible]:ring-ring/50",
-              isSelected ? "tw:border-primary tw:shadow-md tw:shadow-primary/10" : "tw:border-border tw:hover:border-primary/40",
+              "tw:relative tw:flex tw:flex-col tw:gap-4 tw:rounded-xl tw:border tw:bg-card tw:p-5 tw:transition-[border-color,box-shadow]",
+              isAvailable ? "tw:cursor-pointer tw:has-[:focus-visible]:ring-[3px] tw:has-[:focus-visible]:ring-ring/50" : "tw:cursor-not-allowed tw:bg-muted/40",
+              isSelected ? "tw:border-primary tw:shadow-md tw:shadow-primary/10" : "tw:border-border",
+              isAvailable && !isSelected && "tw:hover:border-primary/40",
             )}
           >
-            <input type="radio" name="plan" value={plan.id} checked={isSelected} onChange={() => onChange(plan.id)} className="tw:sr-only" />
+            <input
+              type="radio"
+              name="plan"
+              value={plan.id}
+              checked={isSelected}
+              disabled={!isAvailable}
+              onChange={() => onChange(plan.id)}
+              className="tw:sr-only"
+              aria-describedby={`${plan.id}-modules`}
+            />
             <div className="tw:flex tw:items-start tw:gap-4">
               <span
                 className={cn(
-                  "tw:mt-0.5 tw:flex tw:size-5 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-full tw:border-2 tw:transition-colors",
+                  "tw:mt-0.5 tw:flex tw:size-5 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-full tw:border-2",
                   isSelected ? "tw:border-primary tw:bg-primary tw:text-primary-foreground" : "tw:border-border",
                 )}
                 aria-hidden="true"
@@ -34,29 +48,29 @@ export function PlanPicker({ value, onChange }: PlanPickerProps) {
               </span>
               <div className="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-1">
                 <span className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-                  <span className="tw:text-base tw:font-semibold">{plan.name}</span>
-                  {"recommended" in plan && plan.recommended && (
-                    <span className="tw:rounded-full tw:bg-primary/10 tw:px-2 tw:py-0.5 tw:text-xs tw:font-semibold tw:text-primary">Mais escolhido</span>
+                  <span className={cn("tw:text-base tw:font-semibold", !isAvailable && "tw:text-muted-foreground")}>{plan.name}</span>
+                  {!isAvailable && (
+                    <span className="tw:rounded-full tw:bg-muted tw:px-2 tw:py-0.5 tw:text-xs tw:font-semibold tw:text-muted-foreground">Em breve</span>
                   )}
                 </span>
-                <span className="tw:text-sm tw:text-muted-foreground">
-                  {plan.description} · {plan.units}
-                </span>
+                <span className="tw:text-sm tw:text-muted-foreground">{unitRange}</span>
               </div>
-              <span className="tw:flex tw:shrink-0 tw:items-baseline tw:gap-1">
-                <span className="tw:text-xs tw:text-muted-foreground">R$</span>
-                <span className="tw:text-2xl tw:font-semibold tw:tracking-tight">{plan.price}</span>
+              <span className={cn("tw:flex tw:shrink-0 tw:items-baseline tw:gap-1", !isAvailable && "tw:text-muted-foreground")}>
+                <span className="tw:text-2xl tw:font-semibold tw:tracking-tight">{formatPrice(plan.monthlyPrice)}</span>
                 <span className="tw:text-xs tw:text-muted-foreground">/mês</span>
               </span>
             </div>
-            <ul className="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-x-5 tw:gap-y-2 tw:p-0 tw:pl-9 tw:text-sm">
-              {plan.features.map((feature) => (
-                <li key={feature} className="tw:flex tw:items-center tw:gap-1.5 tw:text-foreground/85">
-                  <Check className="tw:size-3.5 tw:text-success" aria-hidden="true" />
-                  {feature}
+            <ul id={`${plan.id}-modules`} className="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-x-5 tw:gap-y-2 tw:p-0 tw:pl-9 tw:text-sm">
+              {plan.modules.map((module) => (
+                <li key={module} className={cn("tw:flex tw:items-center tw:gap-1.5", isAvailable ? "tw:text-foreground/85" : "tw:text-muted-foreground")}>
+                  <Check className={cn("tw:size-3.5", isAvailable ? "tw:text-success" : "tw:text-muted-foreground")} aria-hidden="true" />
+                  {MODULE_LABELS[module]}
                 </li>
               ))}
             </ul>
+            {!isAvailable && (
+              <p className="tw:pl-9 tw:text-xs tw:leading-relaxed tw:text-muted-foreground">Disponível para teste assim que todos os módulos deste plano forem lançados.</p>
+            )}
           </label>
         )
       })}

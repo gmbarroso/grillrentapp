@@ -18,7 +18,7 @@ describe("plan tiers", () => {
     [161, [199, 249, 299]], [100000, [199, 249, 299]],
   ])("offers all three plans with the agreed prices for %i units", (count, prices) => {
     const plans = getApplicablePlans(count as number)
-    expect(plans.map((plan) => plan.name)).toEqual(["Essencial", "Essencial + Estoque", "Completo"])
+    expect(plans.map((plan) => plan.name)).toEqual(["Essencial", "Avançado", "Completo"])
     expect(plans.map((plan) => plan.monthlyPrice)).toEqual(prices)
   })
 

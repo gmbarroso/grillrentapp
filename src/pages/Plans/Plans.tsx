@@ -1,10 +1,19 @@
-import { useState } from 'react'
-import { MessageCircle } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import useSWR from 'swr'
+import {
+  billingDate,
+  billingRequest,
+  stripeUrl,
+  type BillingSummary,
+} from '../../hooks/billing/billing-api'
+import { ArrowLeft, MessageCircle } from 'lucide-react'
 import { PlanPicker } from '../SignUp/PlanPicker'
 import { BillingToggle } from '../SignUp/BillingToggle'
 import {
   describePlanPrice,
   formatUnitCount,
+  formatMoney,
   getApplicablePlans,
   isPlanSelectable,
   type BillingCycle,
@@ -18,6 +27,61 @@ const WHATSAPP_CONTACT_URL = `https://wa.me/5521987645108?text=${encodeURICompon
 export default function Plans() {
   const { organization, mutate } = useOrganizationSettings()
   const catalog = usePlanCatalog()
+  const [params] = useSearchParams()
+  const requestKey = useRef<{ payload: string; key: string } | null>(null)
+  const {
+    data: payment,
+    error: billingError,
+    mutate: refreshBilling,
+  } = useSWR<BillingSummary>(
+    'billing/subscription',
+    () => billingRequest('subscription'),
+    { refreshInterval: 30000 },
+  )
+  const legacy = organization?.subscriptionStatus === 'legacy'
+  const contracted =
+    payment?.hasBillingSubscription &&
+    !['canceled', 'incomplete_expired'].includes(payment.billingStatus || '')
+  const paid =
+    !!payment?.paidUntil && Date.parse(payment.paidUntil) > Date.now()
+  const manage = async () => {
+    if (busy) return
+    setBusy(true)
+    setMessage('')
+    try {
+      const result = await billingRequest<{ url: string }>('manage', {})
+      window.location.assign(stripeUrl(result.url))
+    } catch (e) {
+      setMessage(
+        e instanceof Error
+          ? e.message
+          : 'Não foi possível abrir o gerenciamento.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+  const expire = async () => {
+    if (busy) return
+    setBusy(true)
+    setMessage('')
+    try {
+      await billingRequest('checkout/expire', {})
+      requestKey.current = null
+      await refreshBilling()
+      setMessage(
+        'Checkout anterior encerrado. Você pode escolher o plano novamente.',
+      )
+    } catch (e) {
+      setMessage(
+        e instanceof Error
+          ? e.message
+          : 'Não foi possível encerrar o checkout.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
   const [planId, setPlanId] = useState<string | null>(null)
   const [cycle, setCycle] = useState<BillingCycle | null>(null)
   const [busy, setBusy] = useState(false)
@@ -30,12 +94,38 @@ export default function Plans() {
     organization?.billingCycle ??
     'monthly'
   const selected = catalog.plans.find((plan) => plan.id === value)
+  const currentPlanName =
+    catalog.plans.find(
+      (plan) => plan.id === (payment?.planId ?? organization?.planId),
+    )?.name ??
+    organization?.planName ??
+    'Seu.Zé'
+  const currentCycle = payment?.billingCycle ?? organization?.billingCycle
+  const currentAmount = payment?.amountCents ?? organization?.amountCents
   const count = organization?.unitCount
   const submit = async () => {
-    if (!selected || !catalog.version || !count || busy) return
+    if (!selected || !catalog.version || !count || busy || legacy || !payment)
+      return
     setBusy(true)
     setMessage('')
     try {
+      if (payment?.billingEnabled) {
+        const body = {
+          planId: selected.id,
+          billingCycle: billing,
+          pricingVersion: catalog.version,
+        }
+        const payload = JSON.stringify(body)
+        if (requestKey.current?.payload !== payload)
+          requestKey.current = { payload, key: crypto.randomUUID() }
+        const result = await billingRequest<{ url: string }>(
+          'checkout',
+          body,
+          requestKey.current.key,
+        )
+        window.location.assign(stripeUrl(result.url))
+        return
+      }
       const result = await onboardingRequest<{ message: string }>(
         'purchase-request',
         {
@@ -64,56 +154,233 @@ export default function Plans() {
   return (
     <div className="tw:mx-auto tw:flex tw:max-w-3xl tw:flex-col tw:gap-6">
       <div>
+        <Link
+          to="/admin/settings"
+          className="tw:mb-4 tw:inline-flex tw:items-center tw:gap-1 tw:text-sm tw:text-primary tw:hover:underline"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          Configurações
+        </Link>
         <h2 className="tw:text-2xl tw:font-semibold">
-          Planos do seu condomínio
+          {payment?.hasBillingSubscription
+            ? 'Meu plano'
+            : 'Planos do seu condomínio'}
         </h2>
         <p className="tw:mt-2 tw:text-sm tw:text-muted-foreground">
-          {count ? `${formatUnitCount(count)}. ` : ''}Escolha como deseja
-          continuar. O pagamento online ainda não está disponível.
+          {count ? `${formatUnitCount(count)}. ` : ''}
+          {payment?.hasBillingSubscription
+            ? 'Acompanhe sua assinatura, a renovação e o histórico de pagamentos.'
+            : payment?.billingEnabled
+              ? 'Escolha seu plano e pague com cartão pela Stripe.'
+              : 'Escolha como deseja continuar. O pagamento online ainda não está disponível.'}
         </p>
       </div>
-      <BillingToggle value={billing} onChange={setCycle} />
-      {catalog.error && (
-        <p role="alert">
-          Não foi possível atualizar os planos.{' '}
-          <Button variant="link" onClick={() => catalog.reload()}>
+      {legacy && (
+        <p className="tw:rounded-xl tw:border tw:p-4 tw:text-sm">
+          Seu condomínio mantém as condições atuais de acesso. Nenhuma
+          assinatura precisa ser contratada.
+        </p>
+      )}
+      {params.get('checkout') === 'canceled' && (
+        <p role="status" className="tw:text-sm">
+          O checkout foi fechado. Nenhuma contratação foi confirmada por esta
+          tela.
+        </p>
+      )}
+      {billingError && (
+        <p role="alert" className="tw:text-sm">
+          Não foi possível consultar sua assinatura.{' '}
+          <button
+            type="button"
+            className="tw:underline"
+            onClick={() => void refreshBilling()}
+          >
             Tentar novamente
+          </button>
+        </p>
+      )}
+      {payment?.hasBillingSubscription && (
+        <section className="tw:space-y-2 tw:rounded-xl tw:border tw:bg-card tw:p-5">
+          <h3 className="tw:font-semibold">Sua assinatura</h3>
+          <dl className="tw:grid tw:grid-cols-1 tw:gap-4 tw:py-3 tw:sm:grid-cols-3">
+            <div>
+              <dt className="tw:text-xs tw:text-muted-foreground">
+                Plano atual
+              </dt>
+              <dd className="tw:mt-1 tw:font-semibold">{currentPlanName}</dd>
+            </div>
+            <div>
+              <dt className="tw:text-xs tw:text-muted-foreground">
+                Periodicidade
+              </dt>
+              <dd className="tw:mt-1 tw:font-semibold">
+                {currentCycle === 'annual' ? 'Anual' : 'Mensal'}
+              </dd>
+            </div>
+            {currentAmount != null && (
+              <div>
+                <dt className="tw:text-xs tw:text-muted-foreground">
+                  Valor da assinatura
+                </dt>
+                <dd className="tw:mt-1 tw:font-semibold">
+                  {formatMoney(currentAmount / 100)}/
+                  {currentCycle === 'annual' ? 'ano' : 'mês'}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <p className="tw:text-sm">
+            {payment.subscriptionStatus === 'trialing'
+              ? 'Cartão cadastrado. Seu teste grátis continua.'
+              : payment.subscriptionStatus === 'active'
+                ? 'Assinatura ativa.'
+                : payment.subscriptionStatus === 'past_due'
+                  ? 'Há uma cobrança pendente. Atualize seu cartão para regularizar.'
+                  : 'Regularize sua assinatura para continuar.'}
+          </p>
+          {payment.paidUntil && (
+            <p className="tw:text-sm">
+              Período pago até {billingDate(payment.paidUntil)}.
+            </p>
+          )}
+          {payment.nextBillingAt && (
+            <p className="tw:text-sm">
+              {payment.subscriptionStatus === 'trialing'
+                ? 'Primeira cobrança'
+                : 'Próxima cobrança'}
+              : {billingDate(payment.nextBillingAt)}.
+            </p>
+          )}
+          {payment.cancelAtPeriodEnd && (
+            <p className="tw:text-sm">
+              Renovação cancelada. O acesso continua até o fim do período já
+              pago ou do teste vigente.
+            </p>
+          )}
+          {payment.graceEndsAt && (
+            <p className="tw:text-sm">
+              Regularize até {billingDate(payment.graceEndsAt)} para manter as
+              operações.
+            </p>
+          )}
+          <Button onClick={manage} disabled={busy}>
+            Gerenciar assinatura e cartão
           </Button>
-        </p>
+        </section>
       )}
-      {count && (
-        <PlanPicker
-          plans={getApplicablePlans(count, catalog.plans)}
-          value={value}
-          onChange={setPlanId}
-          billingCycle={billing}
-        />
+      {!legacy && !contracted && !paid && (
+        <>
+          <BillingToggle value={billing} onChange={setCycle} />
+          {catalog.error && (
+            <p role="alert">
+              Não foi possível atualizar os planos.{' '}
+              <Button variant="link" onClick={() => catalog.reload()}>
+                Tentar novamente
+              </Button>
+            </p>
+          )}
+          {count && (
+            <PlanPicker
+              plans={getApplicablePlans(count, catalog.plans)}
+              value={value}
+              onChange={setPlanId}
+              billingCycle={billing}
+            />
+          )}
+          {selected && (
+            <p className="tw:text-sm">
+              {selected.name}: {describePlanPrice(selected, billing)}.
+            </p>
+          )}
+          <Button
+            onClick={submit}
+            disabled={
+              busy ||
+              !payment ||
+              !catalog.version ||
+              !selected ||
+              !count ||
+              !isPlanSelectable(selected, count)
+            }
+          >
+            {busy
+              ? 'Aguarde…'
+              : payment?.billingEnabled
+                ? 'Continuar para pagamento'
+                : 'Solicitar contratação'}
+          </Button>
+          {payment?.billingEnabled && (
+            <p className="tw:text-xs tw:text-muted-foreground">
+              Durante o teste, a contratação preserva a data final dos seus 15
+              dias grátis. A Stripe confirma a data da primeira cobrança antes
+              de concluir. Nos últimos dois dias do teste, aguarde o término
+              para contratar.
+            </p>
+          )}
+        </>
       )}
-      {selected && (
-        <p className="tw:text-sm">
-          {selected.name}: {describePlanPrice(selected, billing)}.
-        </p>
-      )}
-      <Button
-        onClick={submit}
-        disabled={
-          busy ||
-          !catalog.version ||
-          !selected ||
-          !count ||
-          !isPlanSelectable(selected, count)
-        }
-      >
-        {busy ? 'Registrando…' : 'Solicitar contratação'}
-      </Button>
       <p role="status" className="tw:text-sm tw:empty:hidden">
         {message}
       </p>
-      {organization?.purchaseRequestedAt && (
-        <p className="tw:text-sm tw:text-muted-foreground">
-          Sua preferência foi registrada. A assinatura será ativada quando a
-          contratação e o pagamento forem confirmados.
-        </p>
+      {!legacy && !contracted && payment?.billingEnabled && (
+        <Button variant="link" onClick={expire} disabled={busy}>
+          Encerrar checkout anterior para trocar a seleção
+        </Button>
+      )}
+      {organization?.purchaseRequestedAt &&
+        !payment?.hasBillingSubscription &&
+        !payment?.billingEnabled && (
+          <p className="tw:text-sm tw:text-muted-foreground">
+            Sua preferência foi registrada. A assinatura será ativada quando a
+            contratação e o pagamento forem confirmados.
+          </p>
+        )}
+      {!!payment?.invoices?.length && (
+        <section
+          className="tw:space-y-3"
+          aria-labelledby="billing-history-title"
+        >
+          <h3 id="billing-history-title" className="tw:font-semibold">
+            Histórico de cobranças
+          </h3>
+          <ul className="tw:space-y-3">
+            {payment.invoices.map((invoice) => (
+              <li
+                key={invoice.id}
+                className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:border tw:bg-card tw:p-3 tw:text-sm"
+              >
+                <span>
+                  {billingDate(invoice.issuedAt)} ·{' '}
+                  {new Intl.NumberFormat('pt-BR', {
+                    style: 'currency',
+                    currency: invoice.currency,
+                  }).format(invoice.amountPaid / 100)}{' '}
+                  ·{' '}
+                  {invoice.amountRefunded >= invoice.amountPaid &&
+                  invoice.amountRefunded > 0
+                    ? 'Reembolsada'
+                    : invoice.status === 'paid'
+                      ? 'Paga'
+                      : invoice.status === 'open'
+                        ? 'Pendente'
+                        : invoice.status === 'void'
+                          ? 'Cancelada'
+                          : 'Em processamento'}
+                </span>
+                {invoice.receiptUrl && (
+                  <a
+                    href={stripeUrl(invoice.receiptUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tw:text-primary tw:underline"
+                  >
+                    Ver cobrança
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {contact && (
         <a

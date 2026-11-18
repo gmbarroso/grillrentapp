@@ -20,7 +20,17 @@ export interface OrganizationSettings {
   unitCount?: number | null
   planId?: string | null
   planName?: string
-  subscriptionStatus?: "legacy" | "pending_verification" | "trialing" | "trial_expired"
+  amountCents?: number | null
+  currency?: string
+  canWrite?: boolean
+  billingEnabled?: boolean
+  billingStatus?: string
+  hasBillingSubscription?: boolean
+  paidUntil?: string | null
+  nextBillingAt?: string | null
+  cancelAtPeriodEnd?: boolean
+  graceEndsAt?: string | null
+  subscriptionStatus?: "legacy" | "pending_verification" | "trialing" | "trial_expired" | "active" | "past_due" | "suspended"
   billingCycle?: "monthly" | "annual"
   serverTime?: string
   purchaseContactUrl?: string | null

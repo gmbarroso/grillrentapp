@@ -58,4 +58,26 @@ describe('trial widget eligibility', () => {
     expect(html).toContain('Seu teste grátis termina')
     expect(html).toContain('Ver planos e contratar')
   })
+  it('hides the trial offer after a paid subscription is active', () => {
+    state.organization = {
+      ...base,
+      subscriptionStatus: 'active',
+      paidUntil: '2099-01-01T00:00:00Z',
+    }
+    expect(render()).toBe('')
+  })
+  it('shows a regularization action for suspended and overdue subscriptions', () => {
+    state.organization = {
+      ...base,
+      subscriptionStatus: 'suspended',
+      canWrite: false,
+    }
+    expect(render()).toContain('Regularize sua assinatura')
+    state.organization = {
+      ...base,
+      subscriptionStatus: 'past_due',
+      canWrite: true,
+    }
+    expect(render()).toContain('Não conseguimos confirmar a renovação')
+  })
 })

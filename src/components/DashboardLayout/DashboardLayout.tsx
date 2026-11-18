@@ -56,7 +56,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const pageTitle = useMemo(() => {
     const labels: Record<string, string> = {
       "/dashboard": "Início",
-      "/admin/plans": "Planos e contratação",
+      "/admin/plans": "Meu plano",
       "/mybookeddates": "Minhas reservas",
       "/notices": "Avisos",
       "/profile": "Perfil",

@@ -1,3 +1,5 @@
+import { MyPlanCard } from "./MyPlanCard"
+import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
 import { Card as UiCard } from "../../components/ui/card"
 import { Bell, Building2, ChevronRight, Mail, MessageSquareText, Palette, Shield } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -7,6 +9,7 @@ import { getWhatsappHealth, whatsappHealthLabels, type WhatsappHealth } from "..
 import { styles as uiStyles } from "./AdminSettings.styles"
 
 const AdminSettings = () => {
+  const { organization } = useOrganizationSettings()
   const [whatsappHealth, setWhatsappHealth] = useState<WhatsappHealth>("loading")
   const [contactEmailStatus, setContactEmailStatus] = useState<"in_app_only" | "active" | "invalid">("in_app_only")
   const API_BASE_URL = getApiBaseUrl()
@@ -54,7 +57,7 @@ const AdminSettings = () => {
     <div className={uiStyles("admin-settings-page")}>
       <header className={uiStyles("admin-page-heading")}>
         <h2>Configurações</h2>
-        <p>Gerencie a identidade do condomínio e as integrações</p>
+        <p>Gerencie os dados do condomínio, as integrações e seu plano</p>
       </header>
 
       <section className={uiStyles("admin-settings-grid")}>
@@ -70,6 +73,8 @@ const AdminSettings = () => {
             Configurar <ChevronRight size={14} />
           </Link>
         </UiCard>
+
+        <MyPlanCard organization={organization} />
 
         <UiCard as="article" className={uiStyles("settings-card active")}>
           <div className={uiStyles("settings-card-head")}>

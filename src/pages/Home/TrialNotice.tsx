@@ -31,6 +31,36 @@ export function TrialNotice() {
     document.addEventListener('visibilitychange', refresh)
     return () => document.removeEventListener('visibilitychange', refresh)
   }, [mutate])
+  if (
+    organization &&
+    ['past_due', 'suspended'].includes(organization.subscriptionStatus ?? '')
+  ) {
+    return (
+      <section
+        aria-label="Situação da assinatura"
+        className="tw:mb-6 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4 tw:rounded-xl tw:border tw:border-warning/40 tw:bg-warning/10 tw:p-4"
+      >
+        <div>
+          <p className="tw:font-semibold">
+            {organization.canWrite === false
+              ? 'Regularize sua assinatura para continuar'
+              : 'Não conseguimos confirmar a renovação'}
+          </p>
+          <p className="tw:text-sm tw:text-muted-foreground">
+            {organization.canWrite === false
+              ? 'Seus dados continuam disponíveis para consulta.'
+              : 'Atualize seu cartão ou consulte a cobrança para manter seu acesso.'}
+          </p>
+        </div>
+        <Link
+          to="/admin/plans"
+          className="tw:text-sm tw:font-semibold tw:text-primary tw:hover:underline"
+        >
+          Gerenciar assinatura
+        </Link>
+      </section>
+    )
+  }
   // Só cadastros com um estado explícito de assinatura entram neste widget.
   // Organizações existentes (legacy) ou respostas antigas sem status ficam fora.
   if (
@@ -85,7 +115,11 @@ export function TrialNotice() {
           {organization.planName ? `Plano ${organization.planName}. ` : ''}
           {state.expired
             ? 'Seus dados continuam disponíveis para consulta. Escolha um plano para continuar.'
-            : 'Conheça os planos para continuar depois dos 15 dias grátis.'}
+            : organization.hasBillingSubscription
+              ? organization.cancelAtPeriodEnd
+                ? 'Renovação cancelada. Seu teste continua até a data original.'
+                : 'Cartão cadastrado. A primeira cobrança acontece após o teste.'
+              : 'Conheça os planos para continuar depois dos 15 dias grátis.'}
         </p>
         <progress
           value={state.progress}
@@ -98,7 +132,9 @@ export function TrialNotice() {
         to="/admin/plans"
         className="tw:inline-flex tw:items-center tw:justify-center tw:rounded-lg tw:bg-primary tw:px-4 tw:py-3 tw:text-sm tw:font-semibold tw:text-primary-foreground tw:no-underline tw:hover:brightness-95"
       >
-        Ver planos e contratar
+        {organization.hasBillingSubscription
+          ? 'Gerenciar assinatura'
+          : 'Ver planos e contratar'}
       </Link>
     </section>
   )

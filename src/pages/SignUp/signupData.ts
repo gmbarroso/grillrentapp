@@ -34,13 +34,13 @@ export interface Plan {
 
 export const PLANS: Plan[] = [
   { id: "essencial-ate-80", name: "Essencial", monthlyPrice: 99, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao"] },
-  { id: "essencial-estoque-ate-80", name: "Essencial + Estoque", monthlyPrice: 149, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao", "estoque"] },
+  { id: "essencial-estoque-ate-80", name: "Avançado", monthlyPrice: 149, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao", "estoque"] },
   { id: "completo-ate-80", name: "Completo", monthlyPrice: 199, minUnits: 1, maxUnits: 80, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
   { id: "essencial-81-160", name: "Essencial", monthlyPrice: 149, minUnits: 81, maxUnits: 160, modules: ["reservas", "comunicacao"] },
-  { id: "essencial-estoque-81-160", name: "Essencial + Estoque", monthlyPrice: 199, minUnits: 81, maxUnits: 160, modules: ["reservas", "comunicacao", "estoque"] },
+  { id: "essencial-estoque-81-160", name: "Avançado", monthlyPrice: 199, minUnits: 81, maxUnits: 160, modules: ["reservas", "comunicacao", "estoque"] },
   { id: "completo-81-160", name: "Completo", monthlyPrice: 249, minUnits: 81, maxUnits: 160, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
   { id: "essencial-acima-160", name: "Essencial", monthlyPrice: 199, minUnits: 161, maxUnits: null, modules: ["reservas", "comunicacao"] },
-  { id: "essencial-estoque-acima-160", name: "Essencial + Estoque", monthlyPrice: 249, minUnits: 161, maxUnits: null, modules: ["reservas", "comunicacao", "estoque"] },
+  { id: "essencial-estoque-acima-160", name: "Avançado", monthlyPrice: 249, minUnits: 161, maxUnits: null, modules: ["reservas", "comunicacao", "estoque"] },
   { id: "completo-acima-160", name: "Completo", monthlyPrice: 299, minUnits: 161, maxUnits: null, modules: ["reservas", "comunicacao", "estoque", "financeiro"] },
 ]
 

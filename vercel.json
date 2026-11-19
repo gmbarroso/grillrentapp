@@ -30,6 +30,33 @@
               "value": "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization"
             }
           ]
+        },
+        {
+          "source": "/(login|signup|forgot-password|reset-password|logout|dashboard|mybookeddates|notices|profile|change-password|contact)",
+          "headers": [
+            {
+              "key": "X-Robots-Tag",
+              "value": "noindex, follow"
+            }
+          ]
+        },
+        {
+          "source": "/admin/:path*",
+          "headers": [
+            {
+              "key": "X-Robots-Tag",
+              "value": "noindex, follow"
+            }
+          ]
+        },
+        {
+          "source": "/onboarding/:path*",
+          "headers": [
+            {
+              "key": "X-Robots-Tag",
+              "value": "noindex, follow"
+            }
+          ]
         }
       ]
 }

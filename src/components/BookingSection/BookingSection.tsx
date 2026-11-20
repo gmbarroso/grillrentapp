@@ -1,3 +1,4 @@
+import { reservationRequest, type ResourcePaymentPolicy } from '../../utils/reservationPayments'
 import { Switch } from "../ui/switch"
 "use client"
 
@@ -146,6 +147,8 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
 
   const selectedDateKey = useMemo(() => formatBookingDateKey(selectedDate), [selectedDate])
 
+  const [paymentPolicies, setPaymentPolicies] = useState<ResourcePaymentPolicy[]>([])
+  useEffect(() => { let active = true; void reservationRequest<{ policies: ResourcePaymentPolicy[] }>('catalog').then(result => { if (active) setPaymentPolicies(result.policies) }).catch(() => {}); return () => { active = false } }, [token])
   const selectedResource = useMemo(() => {
     return resources?.find((resource: Resource) => resource.type === selectedOption) ?? null
   }, [resources, selectedOption])
@@ -248,6 +251,10 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
 
   const buildBookingPayload = (slot?: string | null): PendingBookingData | null => {
     if (!selectedResource) return null
+    if (paymentPolicies.some(p => p.resourceId === selectedResource.id && p.pricing.mode !== 'free')) {
+      window.location.assign(`/reservation-payments?resource=${selectedResource.id}`)
+      return null
+    }
 
     const now = new Date()
     const todayInSaoPauloKey = dayFormatter.format(now)
@@ -376,6 +383,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
 
   const handleDeleteCurrentBooking = async () => {
     if (!bookingToDelete) return
+    if (bookings.find(b => b.id === bookingToDelete.id)?.requiresPaymentManagement) { window.location.assign('/reservation-payments'); return }
     const result = await deleteBooking(bookingToDelete.id)
     if (result.success) {
       await refreshBookings()
@@ -615,6 +623,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
           </UiCard>
           <UiCard as="div" className={uiStyles("scheduler-side-card scheduler-resource-card")}>
             <h4>{selectedResourceLabel}</h4>
+            {paymentPolicies.some(p => p.resourceId === selectedResource?.id && p.pricing.mode !== 'free') && <a href={`/reservation-payments?resource=${selectedResource?.id}`} className="tw:text-primary tw:underline">Este recurso exige pagamento. Consultar preço e reservar →</a>}
             {selectedResourceDescription ? <p>{selectedResourceDescription}</p> : null}
           </UiCard>
         </aside>

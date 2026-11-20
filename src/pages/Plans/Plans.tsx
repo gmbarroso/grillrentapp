@@ -1,4 +1,7 @@
-import { useRef, useState } from 'react'
+import LegalAcceptance from '../../components/LegalAcceptance/LegalAcceptance'
+import { acceptanceFor, type LegalDocument } from '../../utils/reservationPayments'
+import { fetchWithAuthHandling, getApiBaseUrl } from '../../utils/api'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import useSWR from 'swr'
 import {
@@ -27,6 +30,13 @@ const WHATSAPP_CONTACT_URL = `https://wa.me/5521987645108?text=${encodeURICompon
 export default function Plans() {
   const { organization, mutate } = useOrganizationSettings()
   const catalog = usePlanCatalog()
+  const [legalAccepted, setLegalAccepted] = useState(false)
+  const { data: terms, error: termsError } = useSWR<{ document: LegalDocument | null }>('legal/service', async () => {
+    const response = await fetchWithAuthHandling(`${getApiBaseUrl()}/legal/service`, { cache: 'no-store' })
+    if (!response.ok) throw new Error('Não foi possível carregar os termos.')
+    return response.json()
+  })
+  useEffect(() => setLegalAccepted(false), [terms?.document?.sha256])
   const [params] = useSearchParams()
   const requestKey = useRef<{ payload: string; key: string } | null>(null)
   const {
@@ -106,6 +116,7 @@ export default function Plans() {
   const submit = async () => {
     if (!selected || !catalog.version || !count || busy || legacy || !payment)
       return
+    if (payment.billingEnabled && (!terms || termsError || (terms.document && !legalAccepted))) return setMessage('Leia e aceite os termos antes de continuar.')
     setBusy(true)
     setMessage('')
     try {
@@ -114,6 +125,7 @@ export default function Plans() {
           planId: selected.id,
           billingCycle: billing,
           pricingVersion: catalog.version,
+          ...(terms?.document ? { legalAcceptance: acceptanceFor(terms.document) } : {}),
         }
         const payload = JSON.stringify(body)
         if (requestKey.current?.payload !== payload)
@@ -292,6 +304,8 @@ export default function Plans() {
               {selected.name}: {describePlanPrice(selected, billing)}.
             </p>
           )}
+          {terms?.document && payment?.billingEnabled && <LegalAcceptance document={terms.document} accepted={legalAccepted} onChange={setLegalAccepted} disabled={busy} label="Li e aceito os termos e as condições da contratação, incluindo valor, periodicidade e renovação automática." />}
+          {termsError && <p role="alert">Não foi possível carregar os termos. Atualize a página para tentar novamente.</p>}
           <Button
             onClick={submit}
             disabled={

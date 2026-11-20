@@ -1,3 +1,5 @@
+import { useReservationPaymentsAvailability } from '../../hooks/booking/useReservationPaymentsAvailability'
+import { Link } from 'react-router-dom'
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -10,6 +12,7 @@ import { compareBookingStartAsc, isBookingForCurrentUser, isUpcomingBooking } fr
 import { styles as uiStyles } from "./MyReservations.styles"
 
 const MyReservations = () => {
+  const reservationPaymentsAvailable = useReservationPaymentsAvailability()
   const { user, token } = useAuth()
   const { showToast } = useToast()
   const { deleteBooking, isLoading: isDeletingBooking } = useDeleteBooking(token ?? "")
@@ -42,8 +45,9 @@ const MyReservations = () => {
   }, [refreshBookings])
 
   const handleDeleteBooking = useCallback((bookingId: string) => {
+    if (bookings.find(b => b.id === bookingId)?.requiresPaymentManagement) { window.location.assign('/reservation-payments'); return }
     setBookingToDeleteId(bookingId)
-  }, [])
+  }, [bookings])
 
   const handleConfirmDeleteBooking = useCallback(
     async (bookingId: string) => {
@@ -75,6 +79,7 @@ const MyReservations = () => {
         nextTo="/profile?startTour=1&tourStep=7"
       />
 
+      {reservationPaymentsAvailable && <Link to="/reservation-payments" className="tw:rounded-xl tw:border tw:p-4 tw:text-primary tw:block">Reservas com pagamento · pagar e acompanhar →</Link>}
       <MyNextBookedDates
         bookings={myBookings}
         layout="carousel"

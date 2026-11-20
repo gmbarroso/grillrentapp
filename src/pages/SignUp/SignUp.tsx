@@ -1,3 +1,6 @@
+import LegalAcceptance from '../../components/LegalAcceptance/LegalAcceptance'
+import { acceptanceFor, type LegalDocument } from '../../utils/reservationPayments'
+import { getApiBaseUrl } from '../../utils/api'
 import { AddressFields } from './AddressFields'
 import { EMPTY_ADDRESS, formatPostalCode, formatSignupAddress, signupAddressPayload, type SignupAddress } from './signupAddress'
 import type React from "react"
@@ -31,6 +34,18 @@ import {
 const FIELD_CLASS = "tw:h-12 tw:text-base"
 
 const SignUp = () => {
+  const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(null)
+  const [legalAccepted, setLegalAccepted] = useState(false)
+  const [legalReady, setLegalReady] = useState(false)
+  const [legalError, setLegalError] = useState('')
+  useEffect(() => {
+    let active = true
+    fetch(`${getApiBaseUrl()}/legal/service`, { cache: 'no-store', credentials: 'include' })
+      .then(async response => { if (!response.ok) throw new Error('Não foi possível carregar os termos. Atualize a página para tentar novamente.'); return response.json() })
+      .then(result => { if (active) { setLegalDocument(result.document); setLegalReady(true) } })
+      .catch(error => { if (active) setLegalError(error.message) })
+    return () => { active = false }
+  }, [])
   const navigate = useNavigate()
   const location = useLocation()
   const [initialSelection] = useState(() => getSignupPlanSelection(location.search))
@@ -124,10 +139,12 @@ const SignUp = () => {
 
   const createOrganization = async () => {
     if (isLoading) return
+    if (!legalReady) return setError(legalError || 'Aguarde o carregamento dos termos.')
+    if (legalDocument && !legalAccepted) return setError('Leia e aceite os termos antes de criar o cadastro.')
     if (!catalog.version || catalog.error) return setError("Não foi possível atualizar os planos. Tente novamente.")
     if (!catalog.enabled) return setError("O cadastro de condomínios ainda não está disponível. Tente novamente mais tarde.")
     if (!currentPlan || !unitCount || !isPlanSelectable(currentPlan, unitCount)) return setError("Escolha um plano disponível.")
-    const body = { organization: { name: organizationName.trim(), slug: organizationCode, ...signupAddressPayload(address), phone: phone.trim() }, administrator: { name: name.trim(), email: email.trim().toLowerCase(), password }, unitCount, planId: currentPlan.id, billingCycle, pricingVersion: catalog.version }
+    const body = { organization: { name: organizationName.trim(), slug: organizationCode, ...signupAddressPayload(address), phone: phone.trim() }, administrator: { name: name.trim(), email: email.trim().toLowerCase(), password }, unitCount, planId: currentPlan.id, billingCycle, pricingVersion: catalog.version, ...(legalDocument ? { legalAcceptance: acceptanceFor(legalDocument) } : {}) }
     const payload = JSON.stringify(body)
     if (requestKey.current?.payload !== payload) requestKey.current = { payload, key: crypto.randomUUID() }
     setIsLoading(true)
@@ -300,6 +317,9 @@ const SignUp = () => {
                         <ReviewRow label="E-mail" value={email} />
                       </ReviewSection>
                     </div>
+                    {legalDocument && <LegalAcceptance document={legalDocument} accepted={legalAccepted} onChange={setLegalAccepted} disabled={isLoading} label="Li e aceito os Termos de Uso e Contratação do Seu.Zé e declaro ter poderes para representar este condomínio." />}
+                    <p className="tw:text-sm tw:text-muted-foreground">Criar o cadastro não autoriza cobrança automática. Você tem 15 dias grátis a partir da confirmação do e-mail e pode contratar separadamente se decidir continuar.</p>
+                    {legalError && <p role="alert" className="tw:text-sm tw:text-destructive">{legalError}</p>}
                   </>
                 )}
 

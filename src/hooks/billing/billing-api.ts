@@ -1,4 +1,5 @@
 import { fetchWithAuthHandling, getApiBaseUrl } from '../../utils/api'
+import { isLocalPaymentDemoUrl } from '../../utils/localPaymentDemo'
 export interface BillingInvoice {
   id: string
   status: string
@@ -50,6 +51,7 @@ export async function billingRequest<T>(
 }
 export function stripeUrl(value: string) {
   const url = new URL(value)
+  if (isLocalPaymentDemoUrl(url)) return url.href
   if (
     url.protocol !== 'https:' ||
     ![

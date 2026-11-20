@@ -3,8 +3,14 @@ import react from "@vitejs/plugin-react-swc"
 import tailwindcss from "@tailwindcss/vite"
 import { fileURLToPath, URL } from "node:url"
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "")
+export default defineConfig(({ mode, command }) => {
+  const localDemo = command === 'serve' && process.env.SEUZE_LOCAL_PAYMENT_DEMO === 'true'
+  // Never load .env files or inherit server secrets into the simulator bundle.
+  const env: Record<string, string> = localDemo ? {
+    NODE_ENV: 'development', REACT_APP_ENVIRONMENT: 'local',
+    REACT_APP_BFF_URL: 'http://127.0.0.1:53632',
+    REACT_APP_LOCAL_PAYMENT_DEMO: 'true',
+  } : loadEnv(mode, process.cwd(), "")
 
   return {
     plugins: [react(), tailwindcss()],
@@ -15,6 +21,7 @@ export default defineConfig(({ mode }) => {
     server: {
       allowedHosts: ["sb-5bj4rdo85skt.vercel.run", "sb-1fk84lgt1r28.vercel.run"],
       proxy: {
+        ...(localDemo ? { '/__demo': { target: 'http://127.0.0.1:53631', changeOrigin: true } } : {}),
         "/api": {
           target: env.REACT_APP_BFF_URL || "https://grillrentbff.up.railway.app",
           changeOrigin: true,

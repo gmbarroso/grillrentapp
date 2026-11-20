@@ -1,3 +1,4 @@
+import ContractCopies from './ContractCopies'
 import { MyPlanCard } from "./MyPlanCard"
 import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
 import { Card as UiCard } from "../../components/ui/card"
@@ -61,6 +62,12 @@ const AdminSettings = () => {
       </header>
 
       <section className={uiStyles("admin-settings-grid")}>
+        <UiCard as="article" className={uiStyles("settings-card")}>
+          <h3>Recebimentos de reservas</h3>
+          <p>Conecte a conta do condomínio e configure preço, prazo e cancelamento dos recursos.</p>
+          <Link to="/admin/reservation-payments">Configurar recebimentos →</Link>
+        </UiCard>
+
         <UiCard as="article" className={uiStyles("settings-card active")}>
           <div className={uiStyles("settings-card-head")}>
             <span className={uiStyles("settings-icon blue")}>
@@ -145,6 +152,7 @@ const AdminSettings = () => {
           <p>Políticas de senha, sessões ativas e permissões</p>
         </UiCard>
       </section>
+      <ContractCopies />
     </div>
   )
 }

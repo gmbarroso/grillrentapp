@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext'
 import { CalendarClock } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -5,7 +6,9 @@ import { useOrganizationSettings } from '../../hooks/organization/useOrganizatio
 import { getTrialState } from './trial-state'
 
 export function TrialNotice() {
-  const { organization, mutate } = useOrganizationSettings()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
+  const { organization } = useOrganizationSettings()
   const [, setTick] = useState(0)
   const anchor = useMemo(
     () => ({
@@ -23,14 +26,44 @@ export function TrialNotice() {
     )
     return () => window.clearInterval(timer)
   }, [])
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === 'visible')
-        void mutate().catch(() => undefined)
-    }
-    document.addEventListener('visibilitychange', refresh)
-    return () => document.removeEventListener('visibilitychange', refresh)
-  }, [mutate])
+  if (!isAdmin) {
+    const status = organization?.subscriptionStatus
+    const trialExpired =
+      !!organization?.trialEndsAt &&
+      status === 'trialing' &&
+      getTrialState(
+        organization.trialEndsAt,
+        anchor.server + performance.now() - anchor.local,
+      )?.expired
+    if (
+      !organization ||
+      !['trialing', 'trial_expired', 'past_due', 'suspended'].includes(
+        status ?? '',
+      ) ||
+      !(
+        organization.canWrite === false ||
+        status === 'trial_expired' ||
+        status === 'suspended' ||
+        trialExpired
+      )
+    )
+      return null
+    return (
+      <section
+        aria-label="Situação da assinatura"
+        className="tw:mb-6 tw:space-y-1 tw:rounded-xl tw:border tw:border-warning/40 tw:bg-warning/10 tw:p-4"
+      >
+        <p className="tw:font-semibold">
+          A assinatura do condomínio precisa ser regularizada
+        </p>
+        <p className="tw:text-sm tw:text-muted-foreground">
+          Entre em contato com seu síndico ou com a administração do condomínio
+          para liberar novas reservas e demais operações. Seus dados continuam
+          disponíveis para consulta.
+        </p>
+      </section>
+    )
+  }
   if (
     organization &&
     ['past_due', 'suspended'].includes(organization.subscriptionStatus ?? '')
@@ -43,7 +76,7 @@ export function TrialNotice() {
         <div>
           <p className="tw:font-semibold">
             {organization.canWrite === false
-              ? 'Regularize sua assinatura para continuar'
+              ? 'Regularize a assinatura do condomínio para continuar'
               : 'Não conseguimos confirmar a renovação'}
           </p>
           <p className="tw:text-sm tw:text-muted-foreground">

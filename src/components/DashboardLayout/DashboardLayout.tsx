@@ -1,3 +1,4 @@
+import { useReservationPaymentsAvailability } from '../../hooks/booking/useReservationPaymentsAvailability'
 import { TrialNotice } from "../../pages/Home/TrialNotice"
 import { Button as UiButton } from "../ui/button"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
@@ -37,6 +38,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const location = useLocation()
   const { hasUnread } = useNoticeUnreadState()
   const { organization } = useOrganizationSettings()
+  const paymentsAvailable = useReservationPaymentsAvailability()
   const isAdmin = user?.role === "admin"
   const { hasUnread: hasUnreadMessages } = useMessageUnreadState(isAdmin)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -58,6 +60,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       "/dashboard": "Início",
       "/admin/plans": "Meu plano",
       "/mybookeddates": "Minhas reservas",
+      "/reservation-payments": "Reservas e pagamentos",
+      "/reservation-payments/return": "Confirmando pagamento",
       "/notices": "Avisos",
       "/profile": "Perfil",
       "/change-password": "Alterar senha",
@@ -131,6 +135,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const primaryNav: DashboardSidebarNavItem[] = [
     { label: "Início", to: "/dashboard", icon: House },
     { label: "Minhas reservas", to: "/mybookeddates", icon: CalendarDays },
+    ...(paymentsAvailable ? [{ label: isAdmin ? "Reservas e recebimentos" : "Histórico de pagamentos", to: "/reservation-payments", icon: CalendarDays }] : []),
     { label: "Avisos", to: "/notices", icon: Bell, hasNew: hasUnread },
     { label: "Perfil", to: "/profile", icon: CircleUserRound },
     { label: "Contato", to: "/contact", icon: Phone },
@@ -200,7 +205,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
         </header>
 
-        <main className={uiStyles("dashboard-main-content")}>{isAdmin && <TrialNotice />}{children ?? <Outlet />}</main>
+        <main className={uiStyles("dashboard-main-content")}><TrialNotice />{children ?? <Outlet />}</main>
       </div>
     </div>
   )

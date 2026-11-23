@@ -32,6 +32,7 @@ import {
 import { DashboardHomeSkeleton, DashboardLayout, LoadingSpinner } from "./components"
 import { styles as uiStyles } from "./routes.styles"
 
+const ReservationPaymentReturn = lazy(() => import('./pages/ReservationPayments/ReservationPaymentReturn'))
 const ReservationPayments = lazy(() => import('./pages/ReservationPayments/ReservationPayments'))
 const ReservationPaymentSettings = lazy(() => import('./pages/ReservationPayments/ReservationPaymentSettings'))
 
@@ -203,6 +204,7 @@ export const AppRoutes = () => {
         <Route path="/admin/notices" element={<AdminNotices />} />
         <Route path="/admin/messages" element={<AdminMessages />} />
         <Route path="/admin/plans/return" element={<Suspense fallback={<LoadingSpinner />}><BillingReturn /></Suspense>} />
+        <Route path="/reservation-payments/return" element={<Suspense fallback={<LoadingSpinner />}><ReservationPaymentReturn /></Suspense>} />
         <Route path="/reservation-payments" element={<Suspense fallback={<LoadingSpinner />}><ReservationPayments /></Suspense>} />
           <Route path="/admin/reservation-payments" element={<Suspense fallback={<LoadingSpinner />}><ReservationPaymentSettings /></Suspense>} />
           <Route path="/admin/plans" element={<Suspense fallback={<LoadingSpinner />}><Plans /></Suspense>} />

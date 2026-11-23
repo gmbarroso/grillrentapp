@@ -1,38 +1,72 @@
-import { useCallback } from "react"
-import { useFetch } from "../useFetch"
-import { fetchWithAuthHandling, extractApiErrorMessage, getApiBaseUrl, handleApiError, logApiRequest, logApiResponse } from "../../utils/api"
-import type { OrganizationSettings, UpdateOrganizationSettingsPayload } from "../../types"
+import { useCallback } from 'react'
+import useSWR from 'swr'
+import { useAuth } from '../../context/AuthContext'
+import {
+  fetchWithAuthHandling,
+  extractApiErrorMessage,
+  getApiBaseUrl,
+  handleApiError,
+  logApiRequest,
+  logApiResponse,
+} from '../../utils/api'
+import type {
+  OrganizationSettings,
+  UpdateOrganizationSettingsPayload,
+} from '../../types'
 
 const API_BASE_URL = getApiBaseUrl()
 const ORGANIZATION_ENDPOINT = `${API_BASE_URL}/organizations/current`
 
-const normalizeNullable = (value?: string | null): string | null | undefined => {
+const normalizeNullable = (
+  value?: string | null,
+): string | null | undefined => {
   if (value === undefined) return undefined
-  if (typeof value !== "string") return null
+  if (typeof value !== 'string') return null
   const trimmed = value.trim()
   return trimmed.length > 0 ? trimmed : null
 }
 
 export function useOrganizationSettings() {
-  const fetcher = useCallback(async (endpoint: string): Promise<OrganizationSettings> => {
-    logApiRequest("GET", endpoint)
+  const { user } = useAuth()
+  const fetcher = useCallback(
+    async (endpoint: string): Promise<OrganizationSettings> => {
+      logApiRequest('GET', endpoint)
 
-    try {
-      const response = await fetchWithAuthHandling(endpoint)
-      if (!response.ok) {
-        const message = await extractApiErrorMessage(response, `Não foi possível carregar as configurações do condomínio: ${response.status}`)
-        throw new Error(message)
+      try {
+        const response = await fetchWithAuthHandling(endpoint)
+        if (!response.ok) {
+          const message = await extractApiErrorMessage(
+            response,
+            `Não foi possível carregar as configurações do condomínio: ${response.status}`,
+          )
+          throw new Error(message)
+        }
+
+        const payload = (await response.json()) as OrganizationSettings
+        logApiResponse(endpoint, response.status, payload)
+        return payload
+      } catch (error) {
+        throw handleApiError(error, endpoint)
       }
+    },
+    [],
+  )
 
-      const payload = (await response.json()) as OrganizationSettings
-      logApiResponse(endpoint, response.status, payload)
-      return payload
-    } catch (error) {
-      throw handleApiError(error, endpoint)
-    }
-  }, [])
-
-  const { data, isError, isLoading, mutate } = useFetch<OrganizationSettings>(ORGANIZATION_ENDPOINT, { fetcher })
+  const {
+    data,
+    error: isError,
+    isLoading,
+    mutate,
+  } = useSWR<OrganizationSettings>(
+    user?.id ? [ORGANIZATION_ENDPOINT, user.id] : null,
+    () => fetcher(ORGANIZATION_ENDPOINT),
+    {
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+      refreshInterval: 15000,
+      focusThrottleInterval: 1000,
+    },
+  )
 
   const updateOrganization = useCallback(
     async (payload: UpdateOrganizationSettingsPayload) => {
@@ -49,19 +83,22 @@ export function useOrganizationSettings() {
         logoUrl: normalizeNullable(payload.logoUrl),
       }
 
-      logApiRequest("PUT", ORGANIZATION_ENDPOINT, normalizedPayload)
+      logApiRequest('PUT', ORGANIZATION_ENDPOINT, normalizedPayload)
 
       try {
         const response = await fetchWithAuthHandling(ORGANIZATION_ENDPOINT, {
-          method: "PUT",
+          method: 'PUT',
           headers: {
-            "Content-Type": "application/json",
+            'Content-Type': 'application/json',
           },
           body: JSON.stringify(normalizedPayload),
         })
 
         if (!response.ok) {
-          const message = await extractApiErrorMessage(response, `Não foi possível atualizar as configurações do condomínio: ${response.status}`)
+          const message = await extractApiErrorMessage(
+            response,
+            `Não foi possível atualizar as configurações do condomínio: ${response.status}`,
+          )
           throw new Error(message)
         }
 

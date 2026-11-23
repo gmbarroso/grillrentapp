@@ -6,7 +6,7 @@ export const styles = createStyles({
     "tw:[&.booking-scheduler]:bg-card tw:[&.booking-scheduler]:p-2 tw:[&.booking-scheduler]:rounded-xl",
     "tw:[&.booking-scheduler]:mb-0 tw:[&.booking-scheduler]:shadow-none",
   ],
-  "scheduler-tabs": "tw:grid tw:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] tw:gap-2 tw:mb-4 tw:rounded-lg tw:bg-secondary tw:p-1",
+  "scheduler-tabs": "tw:grid tw:grid-cols-1 tw:min-[560px]:grid-cols-2 tw:min-[1100px]:grid-cols-4 tw:gap-2 tw:mb-4 tw:rounded-lg tw:bg-secondary tw:p-1",
   "scheduler-content": "tw:grid tw:grid-cols-[minmax(0,_1fr)_300px] tw:gap-[0.85rem] tw:max-[1080.02px]:grid-cols-[1fr]",
   "scheduler-main": "tw:border tw:border-solid tw:border-border tw:rounded-xl tw:bg-card tw:p-[0.9rem]",
   "scheduler-day-title": "tw:flex tw:items-center tw:gap-[0.45rem] tw:text-foreground tw:mb-[0.9rem] tw:[&_strong]:text-base",

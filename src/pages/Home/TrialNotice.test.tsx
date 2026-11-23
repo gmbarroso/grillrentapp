@@ -7,6 +7,10 @@ import { TrialNotice } from './TrialNotice'
 
 const state = vi.hoisted(() => ({
   organization: undefined as OrganizationSettings | undefined,
+  role: 'admin',
+}))
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({ user: { role: state.role } }),
 }))
 vi.mock('../../hooks/organization/useOrganizationSettings', () => ({
   useOrganizationSettings: () => ({
@@ -32,6 +36,7 @@ const base: OrganizationSettings = {
 describe('trial widget eligibility', () => {
   beforeEach(() => {
     state.organization = undefined
+    state.role = 'admin'
   })
   it('does not render for the existing client, even if unrelated trial dates are present', () => {
     state.organization = {
@@ -72,12 +77,43 @@ describe('trial widget eligibility', () => {
       subscriptionStatus: 'suspended',
       canWrite: false,
     }
-    expect(render()).toContain('Regularize sua assinatura')
+    expect(render()).toContain('Regularize a assinatura do condomínio')
     state.organization = {
       ...base,
       subscriptionStatus: 'past_due',
       canWrite: true,
     }
     expect(render()).toContain('Não conseguimos confirmar a renovação')
+  })
+  it.each(['suspended', 'trial_expired', 'past_due'] as const)(
+    'directs residents to their administration when %s blocks operations',
+    (subscriptionStatus) => {
+      state.role = 'resident'
+      state.organization = { ...base, subscriptionStatus, canWrite: false }
+      const html = render()
+      expect(html).toContain(
+        'A assinatura do condomínio precisa ser regularizada',
+      )
+      expect(html).toContain('Entre em contato com seu síndico')
+      expect(html).not.toContain('/admin/plans')
+      expect(html).not.toContain('Atualize seu cartão')
+    },
+  )
+  it('does not show billing offers to residents during a valid trial or renewal grace period', () => {
+    state.role = 'resident'
+    state.organization = {
+      ...base,
+      subscriptionStatus: 'trialing',
+      canWrite: true,
+      serverTime: '2026-11-17T12:00:00Z',
+      trialEndsAt: '2026-12-02T12:00:00Z',
+    }
+    expect(render()).toBe('')
+    state.organization = {
+      ...base,
+      subscriptionStatus: 'past_due',
+      canWrite: true,
+    }
+    expect(render()).toBe('')
   })
 })

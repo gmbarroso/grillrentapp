@@ -207,6 +207,7 @@ export const AppRoutes = () => {
         <Route path="/reservation-payments/return" element={<Suspense fallback={<LoadingSpinner />}><ReservationPaymentReturn /></Suspense>} />
         <Route path="/reservation-payments" element={<Suspense fallback={<LoadingSpinner />}><ReservationPayments /></Suspense>} />
           <Route path="/admin/reservation-payments" element={<Suspense fallback={<LoadingSpinner />}><ReservationPaymentSettings /></Suspense>} />
+          <Route path="/admin/settings/stripe-connect" element={<Suspense fallback={<LoadingSpinner />}><ReservationPaymentSettings /></Suspense>} />
           <Route path="/admin/plans" element={<Suspense fallback={<LoadingSpinner />}><Plans /></Suspense>} />
         <Route path="/admin/settings" element={<AdminSettings />} />
         <Route path="/admin/settings/identity" element={<AdminSettingsBranding />} />

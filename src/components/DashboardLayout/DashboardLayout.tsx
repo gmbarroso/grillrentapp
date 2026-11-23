@@ -59,6 +59,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     const labels: Record<string, string> = {
       "/dashboard": "Início",
       "/admin/plans": "Meu plano",
+      "/admin/reservation-payments": "Stripe Connect",
+      "/admin/settings/stripe-connect": "Stripe Connect",
       "/mybookeddates": "Minhas reservas",
       "/reservation-payments": "Reservas e pagamentos",
       "/reservation-payments/return": "Confirmando pagamento",

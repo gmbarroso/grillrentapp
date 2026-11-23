@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { CheckCircle2, Download } from 'lucide-react'
-import type { LegalDocument } from '../../utils/reservationPayments'
-import { Button } from '../ui/button'
+import { useEffect, useState } from "react";
+import { CheckCircle2, Download } from "lucide-react";
+import type { LegalDocument } from "../../utils/reservationPayments";
+import { Button } from "../ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,33 +9,33 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog'
+} from "../ui/dialog";
 
 export function downloadLegalDocument(
   document: LegalDocument,
   acceptedAt?: string,
 ) {
-  const text = `${document.title}\nVersão: ${document.version}\nSHA-256: ${document.sha256}${acceptedAt ? `\nAceite registrado em: ${acceptedAt}` : ''}\n\n${document.text}`
+  const text = `${document.title}\nVersão: ${document.version}\nSHA-256: ${document.sha256}${acceptedAt ? `\nAceite registrado em: ${acceptedAt}` : ""}\n\n${document.text}`;
   const href = URL.createObjectURL(
-    new Blob([text], { type: 'text/plain;charset=utf-8' }),
-  )
-  const link = window.document.createElement('a')
-  link.href = href
-  link.download = 'TERMOS DO SERVIÇO SEU.ZÉ.txt'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(href), 1000)
+    new Blob([text], { type: "text/plain;charset=utf-8" }),
+  );
+  const link = window.document.createElement("a");
+  link.href = href;
+  link.download = "TERMOS DO SERVIÇO SEU.ZÉ.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
 export function LegalDocumentViewer({
   document,
   acceptedAt,
-  label = 'Ler novamente',
+  label = "Ler novamente",
 }: {
-  document: LegalDocument
-  acceptedAt?: string
-  label?: string
+  document: LegalDocument;
+  acceptedAt?: string;
+  label?: string;
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
   return (
     <>
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-4">
@@ -62,8 +62,8 @@ export function LegalDocumentViewer({
             <DialogDescription>
               Versão {document.version}
               {acceptedAt
-                ? ` · Aceite em ${new Date(acceptedAt).toLocaleString('pt-BR')}`
-                : ''}
+                ? ` · Aceite em ${new Date(acceptedAt).toLocaleString("pt-BR")}`
+                : ""}
             </DialogDescription>
           </DialogHeader>
           <div className="tw:min-h-0 tw:overflow-y-auto tw:whitespace-pre-wrap tw:break-words tw:rounded-lg tw:border tw:p-4 tw:text-sm tw:leading-relaxed">
@@ -84,7 +84,7 @@ export function LegalDocumentViewer({
         </DialogContent>
       </Dialog>
     </>
-  )
+  );
 }
 
 export default function LegalAcceptance({
@@ -93,19 +93,23 @@ export default function LegalAcceptance({
   onChange,
   label,
   disabled = false,
+  triggerLabel = "Ler e aceitar os termos",
+  confirmLabel = "Confirmar aceite",
 }: {
-  document: LegalDocument
-  accepted: boolean
-  onChange: (accepted: boolean) => void
-  label: string
-  disabled?: boolean
+  document: LegalDocument;
+  accepted: boolean;
+  onChange: (accepted: boolean) => void;
+  label: string;
+  disabled?: boolean;
+  triggerLabel?: string;
+  confirmLabel?: string;
 }) {
-  const [open, setOpen] = useState(false)
-  const [checked, setChecked] = useState(false)
+  const [open, setOpen] = useState(false);
+  const [checked, setChecked] = useState(false);
   useEffect(() => {
-    setChecked(false)
-    setOpen(false)
-  }, [document.sha256])
+    setChecked(false);
+    setOpen(false);
+  }, [document.sha256]);
   if (accepted)
     return (
       <div className="tw:space-y-2 tw:rounded-lg tw:border tw:p-4">
@@ -116,12 +120,12 @@ export default function LegalAcceptance({
             aria-hidden="true"
           />
           {
-            'Leitura e concordância confirmadas. O aceite será registrado ao concluir esta operação.'
+            "Leitura e concordância confirmadas. O aceite será registrado ao concluir esta operação."
           }
         </p>
         <LegalDocumentViewer document={document} />
       </div>
-    )
+    );
   return (
     <>
       <Button
@@ -129,11 +133,11 @@ export default function LegalAcceptance({
         variant="outline"
         disabled={disabled}
         onClick={() => {
-          setChecked(false)
-          setOpen(true)
+          setChecked(false);
+          setOpen(true);
         }}
       >
-        Ler e aceitar os termos
+        {triggerLabel}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="tw:flex tw:max-h-[90dvh] tw:flex-col tw:sm:max-w-2xl">
@@ -169,15 +173,15 @@ export default function LegalAcceptance({
               type="button"
               disabled={!checked || disabled}
               onClick={() => {
-                onChange(true)
-                setOpen(false)
+                onChange(true);
+                setOpen(false);
               }}
             >
-              Confirmar aceite
+              {confirmLabel}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
-  )
+  );
 }

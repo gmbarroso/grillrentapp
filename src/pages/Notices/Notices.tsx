@@ -31,7 +31,7 @@ const Notices = () => {
   const { isNoticeReadTrackingEnabled } = useNoticeUnreadState()
   const { markNoticesAsSeen } = useMarkNoticesAsSeen()
 
-  const fadeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const fadeTimeoutRef = useRef<number | null>(null)
 
   const handleNoticeDeleted = useCallback(
     async () => {
@@ -55,7 +55,7 @@ const Notices = () => {
   useEffect(() => {
     return () => {
       if (fadeTimeoutRef.current) {
-        clearTimeout(fadeTimeoutRef.current)
+        window.clearTimeout(fadeTimeoutRef.current)
       }
     }
   }, [])
@@ -94,7 +94,7 @@ const Notices = () => {
       } catch (error) {
         hasMarkedSeenRef.current = false
         authError("[NoticesReadTracking] mark-seen failed", sanitizeForLog({ message: (error as Error)?.message }))
-        showToast("Não foi possível atualizar a leitura dos avisos. Tentaremos novamente depois.", "warning")
+        showToast("Não foi possível atualizar a leitura dos avisos. Tentaremos novamente depois.", "error")
       }
     }
 

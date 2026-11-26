@@ -80,14 +80,15 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onNoticeCreated, onCancel }) =>
 
     try {
       setIsLoading(true)
-      const { success, error, data } = await createNotice({
+      const result = await createNotice({
         title: title.trim(),
         subtitle: subtitle.trim(),
         content: content.trim(),
         sendViaWhatsapp,
       })
 
-      if (success) {
+      if (result.success) {
+        const data = result.data
         const status = (data as { whatsappDeliveryStatus?: string } | undefined)?.whatsappDeliveryStatus
         const failureReason = (data as { whatsappLastError?: string } | undefined)?.whatsappLastError
 
@@ -103,7 +104,7 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onNoticeCreated, onCancel }) =>
         }
         onNoticeCreated()
       } else {
-        console.error("Error creating notice:", error)
+        console.error("Error creating notice:", result.error)
         showToast("Não foi possível publicar o aviso.", "error")
       }
     } catch (error) {

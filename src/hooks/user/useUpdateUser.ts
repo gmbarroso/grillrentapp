@@ -7,7 +7,7 @@ const API_BASE_URL = getApiBaseUrl()
 
 interface UpdateUserPayload {
   name?: string
-  email?: string
+  email?: string | null
   apartment?: string
   block?: number
   password?: string

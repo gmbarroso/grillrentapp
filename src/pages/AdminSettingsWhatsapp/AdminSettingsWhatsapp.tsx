@@ -221,6 +221,7 @@ const AdminSettingsWhatsapp = () => {
         if (maybeQr) {
           setQrCodeDataUrl(maybeQr)
           setQrSecondsLeft(parseQrSeconds(payload))
+          setStage("qr_ready")
         }
       } catch {
         // ignore transient errors

@@ -1,4 +1,14 @@
-import { useRef, useState } from 'react'
+import ContractCopies from '../AdminSettings/ContractCopies'
+import { useAuth } from '../../context/AuthContext'
+import { useLegalCopies } from '../../hooks/billing/useLegalCopies'
+import { useBillingFeedback } from '../../hooks/billing/useBillingFeedback'
+import LegalAcceptance from '../../components/LegalAcceptance/LegalAcceptance'
+import {
+  acceptanceFor,
+  type LegalDocument,
+} from '../../utils/reservationPayments'
+import { fetchWithAuthHandling, getApiBaseUrl } from '../../utils/api'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import useSWR from 'swr'
 import {
@@ -25,8 +35,22 @@ import { Button } from '../../components/ui/button'
 const WHATSAPP_CONTACT_URL = `https://wa.me/5521987645108?text=${encodeURIComponent('Olá! Quero conversar sobre o Seu.Zé e os planos para meu condomínio.')}`
 
 export default function Plans() {
+  const { user } = useAuth()
+  const legalCopies = useLegalCopies()
   const { organization, mutate } = useOrganizationSettings()
   const catalog = usePlanCatalog()
+  const [legalAccepted, setLegalAccepted] = useState(false)
+  const { data: terms, error: termsError } = useSWR<{
+    document: LegalDocument | null
+  }>('legal/service', async () => {
+    const response = await fetchWithAuthHandling(
+      `${getApiBaseUrl()}/legal/service`,
+      { cache: 'no-store' },
+    )
+    if (!response.ok) throw new Error('Não foi possível carregar os termos.')
+    return response.json()
+  })
+  useEffect(() => setLegalAccepted(false), [terms?.document?.sha256])
   const [params] = useSearchParams()
   const requestKey = useRef<{ payload: string; key: string } | null>(null)
   const {
@@ -34,10 +58,26 @@ export default function Plans() {
     error: billingError,
     mutate: refreshBilling,
   } = useSWR<BillingSummary>(
-    'billing/subscription',
+    user?.id ? ['billing/subscription', user.id] : null,
     () => billingRequest('subscription'),
     { refreshInterval: 30000 },
   )
+  const feedback = useBillingFeedback(user?.id, payment)
+  const persistedTerms =
+    !!terms?.document &&
+    legalCopies.copies.some(
+      (copy) =>
+        ['service', 'paid_subscription'].includes(copy.purpose) &&
+        copy.document.sha256 === terms.document?.sha256 &&
+        copy.document.version === terms.document?.version,
+    )
+  const termsConfirmed = persistedTerms || legalAccepted
+  const dateTime = (value: string) =>
+    new Date(value).toLocaleString('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      dateStyle: 'short',
+      timeStyle: 'short',
+    })
   const legacy = organization?.subscriptionStatus === 'legacy'
   const contracted =
     payment?.hasBillingSubscription &&
@@ -106,6 +146,11 @@ export default function Plans() {
   const submit = async () => {
     if (!selected || !catalog.version || !count || busy || legacy || !payment)
       return
+    if (
+      payment.billingEnabled &&
+      (!terms || termsError || (terms.document && !termsConfirmed))
+    )
+      return setMessage('Leia e aceite os termos antes de continuar.')
     setBusy(true)
     setMessage('')
     try {
@@ -114,6 +159,9 @@ export default function Plans() {
           planId: selected.id,
           billingCycle: billing,
           pricingVersion: catalog.version,
+          ...(terms?.document
+            ? { legalAcceptance: acceptanceFor(terms.document) }
+            : {}),
         }
         const payload = JSON.stringify(body)
         if (requestKey.current?.payload !== payload)
@@ -199,6 +247,31 @@ export default function Plans() {
           </button>
         </p>
       )}
+      {feedback && (
+        <p
+          role="status"
+          className="tw:rounded-lg tw:border tw:bg-card tw:p-4 tw:text-sm"
+        >
+          {feedback}
+        </p>
+      )}
+      {!legacy && payment && (
+        <Button
+          variant="outline"
+          className="tw:self-start"
+          disabled={busy}
+          onClick={() => void Promise.all([refreshBilling(), mutate()])}
+        >
+          Atualizar situação
+        </Button>
+      )}
+      {payment?.subscriptionStatus === 'trial_expired' && (
+        <div role="alert" className="tw:rounded-lg tw:border tw:p-4 tw:text-sm">
+          <strong>Seu teste grátis terminou.</strong> A consulta dos dados
+          continua disponível. Escolha um plano abaixo para liberar novas
+          operações.
+        </div>
+      )}
       {payment?.hasBillingSubscription && (
         <section className="tw:space-y-2 tw:rounded-xl tw:border tw:bg-card tw:p-5">
           <h3 className="tw:font-semibold">Sua assinatura</h3>
@@ -229,40 +302,90 @@ export default function Plans() {
               </div>
             )}
           </dl>
-          <p className="tw:text-sm">
-            {payment.subscriptionStatus === 'trialing'
-              ? 'Cartão cadastrado. Seu teste grátis continua.'
-              : payment.subscriptionStatus === 'active'
-                ? 'Assinatura ativa.'
-                : payment.subscriptionStatus === 'past_due'
-                  ? 'Há uma cobrança pendente. Atualize seu cartão para regularizar.'
-                  : 'Regularize sua assinatura para continuar.'}
-          </p>
+          {payment.billingStatus === 'canceled' ? (
+            <div
+              role="status"
+              className="tw:space-y-2 tw:rounded-lg tw:border tw:p-4 tw:text-sm"
+            >
+              <p className="tw:font-semibold">
+                Assinatura encerrada no provedor
+              </p>
+              <p>
+                Não haverá renovação automática.
+                {paid && payment.paidUntil
+                  ? ` O acesso continua até ${dateTime(payment.paidUntil)}, pelo período já pago.`
+                  : ' Escolha um plano para voltar a utilizar todas as operações.'}
+              </p>
+            </div>
+          ) : payment.cancelAtPeriodEnd &&
+            !['past_due', 'suspended'].includes(payment.subscriptionStatus) ? (
+            <div
+              role="status"
+              className="tw:space-y-2 tw:rounded-lg tw:border tw:p-4 tw:text-sm"
+            >
+              <p className="tw:font-semibold">Renovação automática cancelada</p>
+              <p>
+                Não haverá outra cobrança automática. O acesso continua{' '}
+                {payment.paidUntil
+                  ? `até ${dateTime(payment.paidUntil)}`
+                  : organization?.trialEndsAt
+                    ? `até o fim do teste em ${dateTime(organization.trialEndsAt)}`
+                    : 'até o fim do período vigente'}
+                . Você pode consultar as opções de renovação no gerenciamento da
+                assinatura.
+              </p>
+            </div>
+          ) : payment.subscriptionStatus === 'past_due' ||
+            payment.subscriptionStatus === 'suspended' ? (
+            <div
+              role="alert"
+              className="tw:space-y-2 tw:rounded-lg tw:border tw:border-destructive/40 tw:p-4 tw:text-sm"
+            >
+              <p className="tw:font-semibold">
+                {payment.subscriptionStatus === 'suspended'
+                  ? 'Prazo para regularizar encerrado'
+                  : 'Pagamento não aprovado ou ainda pendente'}
+              </p>
+              <p>
+                {payment.subscriptionStatus === 'suspended'
+                  ? 'A consulta dos dados continua disponível. Regularize o pagamento para liberar novas operações.'
+                  : payment.graceEndsAt
+                    ? `Seu acesso continua durante a tolerância. Regularize até ${dateTime(payment.graceEndsAt)} para evitar o bloqueio de novas operações.`
+                    : 'Seu período pago ainda está vigente. Confira a cobrança e a forma de pagamento para regularizar.'}
+              </p>
+              <p>
+                Abra a cobrança pendente no histórico ou atualize o cartão no
+                portal e conclua as instruções para tentar novamente.
+              </p>
+              <Button onClick={manage} disabled={busy}>
+                Regularizar pagamento
+              </Button>
+            </div>
+          ) : (
+            <p className="tw:text-sm">
+              {payment.subscriptionStatus === 'trialing'
+                ? 'Cartão cadastrado. Seu teste grátis continua.'
+                : 'Assinatura ativa.'}
+            </p>
+          )}
           {payment.paidUntil && (
             <p className="tw:text-sm">
               Período pago até {billingDate(payment.paidUntil)}.
             </p>
           )}
-          {payment.nextBillingAt && (
-            <p className="tw:text-sm">
-              {payment.subscriptionStatus === 'trialing'
-                ? 'Primeira cobrança'
-                : 'Próxima cobrança'}
-              : {billingDate(payment.nextBillingAt)}.
-            </p>
-          )}
-          {payment.cancelAtPeriodEnd && (
-            <p className="tw:text-sm">
-              Renovação cancelada. O acesso continua até o fim do período já
-              pago ou do teste vigente.
-            </p>
-          )}
-          {payment.graceEndsAt && (
-            <p className="tw:text-sm">
-              Regularize até {billingDate(payment.graceEndsAt)} para manter as
-              operações.
-            </p>
-          )}
+          {payment.nextBillingAt &&
+            Date.parse(payment.nextBillingAt) > Date.now() &&
+            !payment.cancelAtPeriodEnd &&
+            !['canceled', 'incomplete_expired'].includes(
+              payment.billingStatus || '',
+            ) && (
+              <p className="tw:text-sm">
+                {payment.subscriptionStatus === 'trialing'
+                  ? 'Primeira cobrança'
+                  : 'Próxima cobrança'}
+                : {billingDate(payment.nextBillingAt)}.
+              </p>
+            )}
           <Button onClick={manage} disabled={busy}>
             Gerenciar assinatura e cartão
           </Button>
@@ -290,6 +413,24 @@ export default function Plans() {
           {selected && (
             <p className="tw:text-sm">
               {selected.name}: {describePlanPrice(selected, billing)}.
+            </p>
+          )}
+          {terms?.document &&
+            payment?.billingEnabled &&
+            !persistedTerms &&
+            !legalCopies.isLoading && (
+              <LegalAcceptance
+                document={terms.document}
+                accepted={legalAccepted}
+                onChange={setLegalAccepted}
+                disabled={busy}
+                label="Li e aceito os termos e as condições da contratação, incluindo valor, periodicidade e renovação automática."
+              />
+            )}
+          {termsError && (
+            <p role="alert">
+              Não foi possível carregar os termos. Atualize a página para tentar
+              novamente.
             </p>
           )}
           <Button
@@ -335,6 +476,7 @@ export default function Plans() {
             contratação e o pagamento forem confirmados.
           </p>
         )}
+      {!legacy && <ContractCopies scope="service" />}
       {!!payment?.invoices?.length && (
         <section
           className="tw:space-y-3"

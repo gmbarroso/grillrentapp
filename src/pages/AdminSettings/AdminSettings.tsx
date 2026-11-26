@@ -1,3 +1,5 @@
+import { StripeConnectCard } from './StripeConnectCard'
+import ContractCopies from './ContractCopies'
 import { MyPlanCard } from "./MyPlanCard"
 import { useOrganizationSettings } from "../../hooks/organization/useOrganizationSettings"
 import { Card as UiCard } from "../../components/ui/card"
@@ -61,6 +63,8 @@ const AdminSettings = () => {
       </header>
 
       <section className={uiStyles("admin-settings-grid")}>
+        <StripeConnectCard />
+
         <UiCard as="article" className={uiStyles("settings-card active")}>
           <div className={uiStyles("settings-card-head")}>
             <span className={uiStyles("settings-icon blue")}>
@@ -145,6 +149,7 @@ const AdminSettings = () => {
           <p>Políticas de senha, sessões ativas e permissões</p>
         </UiCard>
       </section>
+      <ContractCopies />
     </div>
   )
 }

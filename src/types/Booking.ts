@@ -1,4 +1,5 @@
 export interface Booking {
+  requiresPaymentManagement?: boolean
   id: string
   userId: string
   resourceType: "daily" | "hourly"

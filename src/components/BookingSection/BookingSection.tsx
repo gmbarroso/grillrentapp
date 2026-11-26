@@ -1,3 +1,7 @@
+import { useReservationAccess } from '../../hooks/booking/useReservationAccess'
+import { useReservationPaymentCatalog } from '../../hooks/booking/useReservationPaymentCatalog'
+import PaidReservationConfirmation from './PaidReservationConfirmation'
+import { paidReservationInterval, money } from '../../utils/reservationPayments'
 import { Switch } from "../ui/switch"
 "use client"
 
@@ -115,8 +119,9 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
   const { t } = useTranslation()
   const { showToast } = useToast()
   const { user } = useAuth()
+  const { canReserve, message: accessMessage, refreshAccess } = useReservationAccess()
 
-  const [selectedOption, setSelectedOption] = useState<"daily" | "hourly">("hourly")
+  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [needTablesAndChairs, setNeedTablesAndChairs] = useState(false)
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false)
@@ -129,16 +134,25 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
   const [batchBookingResult, setBatchBookingResult] = useState<BatchBookingResponse | null>(null)
   const [bookingToDelete, setBookingToDelete] = useState<Booking | null>(null)
 
+  const { data: resources, error: resourcesError } = useAllResources(token)
+  const selectedResource = useMemo(() => {
+    const available = (resources ?? []) as Resource[]
+    return available.find(resource => resource.id === selectedResourceId)
+      ?? available.find(resource => resource.type === "hourly")
+      ?? available[0]
+      ?? null
+  }, [resources, selectedResourceId])
+  const selectedOption = selectedResource?.type ?? "hourly"
   const {
+    reservedIntervals,
     reservedTimes: unavailableTimes,
     reservedTimeDetails,
     reservedDays,
     reservedDayDetails,
     isLoading: isLoadingTimes,
     error: timesError,
-  } = useReservedTimes(selectedOption, selectedDate)
+  } = useReservedTimes(selectedResource?.type, selectedDate, selectedResource?.id)
 
-  const { data: resources, error: resourcesError } = useAllResources(token)
   const { createBooking, isLoading: isCreatingBooking } = useCreateBooking(token)
   const { createBatchBooking, isLoading: isCreatingBatchBooking } = useCreateBatchBooking(token)
   const { deleteBooking, isLoading: isDeletingBooking } = useDeleteBooking(token)
@@ -146,20 +160,34 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
 
   const selectedDateKey = useMemo(() => formatBookingDateKey(selectedDate), [selectedDate])
 
-  const selectedResource = useMemo(() => {
-    return resources?.find((resource: Resource) => resource.type === selectedOption) ?? null
-  }, [resources, selectedOption])
-  const hourlyResource = useMemo(() => resources?.find((resource: Resource) => resource.type === "hourly") ?? null, [resources])
-  const dailyResource = useMemo(() => resources?.find((resource: Resource) => resource.type === "daily") ?? null, [resources])
-  const hourlyResourceLabel = useMemo(() => hourlyResource?.name?.trim() || t("Resource.hourly"), [hourlyResource?.name, t])
-  const dailyResourceLabel = useMemo(() => dailyResource?.name?.trim() || t("Resource.daily"), [dailyResource?.name, t])
+  const { data: paymentCatalog } = useReservationPaymentCatalog()
+  const paymentDocument = paymentCatalog?.document ?? null
+  const paymentTimeZone = paymentCatalog?.timeZone || 'America/Sao_Paulo'
+  const paymentPolicies = paymentCatalog?.policies ?? []
+  const paidPolicy = paymentPolicies.find(policy => policy.resourceId === selectedResource?.id && policy.pricing.mode !== 'free')
+  const resourceTimeSlots = useMemo(() => {
+    if (!paidPolicy || selectedOption !== 'hourly') return timeSlots
+    const duration = paidPolicy.pricing.blockMinutes || 60
+    const label = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2,'0')}:${String(minute % 60).padStart(2,'0')}`
+    const slots: {value: string; label: string}[] = []
+    for (let minute = 7 * 60; minute + duration <= 22 * 60; minute += duration)
+      slots.push({value:label(minute), label:`${label(minute)}h - ${label(minute + duration)}h`})
+    return slots
+  }, [paidPolicy, selectedOption])
   const selectedResourceLabel = useMemo(
     () => selectedResource?.name?.trim() || t(`Resource.${selectedOption}`),
     [selectedOption, selectedResource?.name, t],
   )
   useEffect(() => {
-    if (resources?.length && !selectedResource) setSelectedOption(hourlyResource ? "hourly" : "daily")
-  }, [resources, selectedResource, hourlyResource])
+    setNeedTablesAndChairs(false)
+    setPendingBookingData(null)
+    setIsConfirmBookingPanelOpen(false)
+    setIsAgreementModalOpen(false)
+    setPendingHourlySelection(null)
+    setRecurringSelectedDates([])
+    setIsRecurringEnabled(false)
+    setBatchBookingResult(null)
+  }, [selectedResource?.id])
 
   const selectedResourceDescription = useMemo(
     () => selectedResource?.description?.trim() || "",
@@ -169,9 +197,9 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
   const resourceBookings = useMemo(() => {
     const now = new Date()
     return bookings
-      .filter((booking) => booking.resourceType === selectedOption)
+      .filter((booking) => booking.resourceId === selectedResource?.id)
       .filter((booking) => new Date(booking.endTime).getTime() > now.getTime())
-  }, [bookings, selectedOption])
+  }, [bookings, selectedResource?.id])
 
   const dayBookings = useMemo(
     () =>
@@ -247,7 +275,12 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
   }, [timesError, selectedDate, selectedOption, showToast, t])
 
   const buildBookingPayload = (slot?: string | null): PendingBookingData | null => {
+    if (!canReserve) { showToast(accessMessage, "error"); return null }
     if (!selectedResource) return null
+    if (paidPolicy) {
+      if (selectedOption === 'hourly' && !slot) return null
+      return { ...paidReservationInterval(paidPolicy, selectedDateKey, slot || '00:00', paymentTimeZone), needTablesAndChairs: selectedOption === 'daily' ? needTablesAndChairs : false }
+    }
 
     const now = new Date()
     const todayInSaoPauloKey = dayFormatter.format(now)
@@ -308,6 +341,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
 
   const handleConfirmBooking = async () => {
     if (!pendingBookingData) return
+    if (!canReserve) { showToast(accessMessage, "error"); return }
 
     try {
       if (selectedOption === "hourly" && isRecurringEnabled && pendingHourlySelection) {
@@ -376,6 +410,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
 
   const handleDeleteCurrentBooking = async () => {
     if (!bookingToDelete) return
+    if (bookings.find(b => b.id === bookingToDelete.id)?.requiresPaymentManagement) { window.location.assign('/reservation-payments'); return }
     const result = await deleteBooking(bookingToDelete.id)
     if (result.success) {
       await refreshBookings()
@@ -438,10 +473,21 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
   return (
     <UiCard as="section" className={uiStyles("booking-section booking-scheduler")}>
       <div className={uiStyles("scheduler-tabs")} role="group" aria-label="Recurso para reserva">
-        {hourlyResource && <Button type="button" variant={selectedOption === "hourly" ? "primary" : "secondary"} aria-pressed={selectedOption === "hourly"} className="tw:h-auto tw:min-h-10 tw:whitespace-normal tw:py-2 tw:font-semibold" onClick={() => setSelectedOption("hourly")}>{hourlyResourceLabel}</Button>}
-        {dailyResource && <Button type="button" variant={selectedOption === "daily" ? "primary" : "secondary"} aria-pressed={selectedOption === "daily"} className="tw:h-auto tw:min-h-10 tw:whitespace-normal tw:py-2 tw:font-semibold" onClick={() => setSelectedOption("daily")}>{dailyResourceLabel}</Button>}
+        {(resources ?? []).map((resource: Resource) => (
+          <Button
+            key={resource.id}
+            type="button"
+            variant={selectedResource?.id === resource.id ? "primary" : "secondary"}
+            aria-pressed={selectedResource?.id === resource.id}
+            className="tw:h-auto tw:min-h-10 tw:min-w-0 tw:whitespace-normal tw:break-words tw:py-2 tw:font-semibold"
+            onClick={() => setSelectedResourceId(resource.id)}
+          >
+            {resource.name?.trim() || t(`Resource.${resource.type}`)}
+          </Button>
+        ))}
       </div>
 
+      {!canReserve && <div role="status" className="tw:mb-4 tw:space-y-2 tw:rounded-lg tw:border tw:border-warning/40 tw:bg-warning/10 tw:p-4 tw:text-sm"><p>{accessMessage}</p><button type="button" className="tw:text-primary tw:underline" onClick={() => void refreshAccess()}>Atualizar situação</button></div>}
       <div className={uiStyles("scheduler-content")}>
         <div className={uiStyles("scheduler-main")}>
           <div className={uiStyles("scheduler-day-title")}>
@@ -455,11 +501,13 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
             </div>
           ) : selectedOption === "hourly" ? (
             <div className={uiStyles("scheduler-slot-list")}>
-              {timeSlots.map((slot) => {
+              {resourceTimeSlots.map((slot) => {
                 const booking = hourlyBookingByHour.get(slot.value)
                 const reservedSlotInfo = reservedTimeDetails[slot.value]
                 const isPast = isPastSlotForSelectedDate(slot.value)
-                const isBooked = Boolean(booking) || unavailableTimes.includes(slot.value)
+                const paidInterval = paidPolicy ? paidReservationInterval(paidPolicy, selectedDateKey, slot.value, paymentTimeZone) : null
+                const overlaps = paidInterval && [...resourceBookings, ...reservedIntervals].some(row => Date.parse(row.startTime) < Date.parse(paidInterval.endTime) && Date.parse(row.endTime) > Date.parse(paidInterval.startTime))
+                const isBooked = Boolean(booking) || unavailableTimes.includes(slot.value) || !!overlaps
                 const isBlocked = isPast || isBooked
                 const canDelete = booking ? canDeleteBooking(booking) : false
                 const isOwnBooking = booking
@@ -517,7 +565,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                       <Button
                         variant="secondary"
                         size="sm"
-                        disabled={isBlocked}
+                        disabled={isBlocked || !canReserve}
                         onClick={() => {
                           openConfirmBookingModal(slot.value)
                         }}
@@ -565,14 +613,14 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
               <p className={uiStyles(isDailyBookingClosedForSelectedDate ? "scheduler-grill-warning" : "")}>
                 {isDailyBookingClosedForSelectedDate ? "Já não é mais possível reservar para hoje" : "Disponível para reserva"}
               </p>
-              <Button variant="primary" disabled={isDailyBookingClosedForSelectedDate} onClick={() => openConfirmBookingModal(null)}>
+              <Button variant="primary" disabled={isDailyBookingClosedForSelectedDate || !canReserve} onClick={() => openConfirmBookingModal(null)}>
                 Reservar
               </Button>
               <label className={uiStyles("checkbox-label")}>
                 <UiInput
                   type="checkbox"
                   checked={needTablesAndChairs}
-                  disabled={isDailyBookingClosedForSelectedDate}
+                  disabled={isDailyBookingClosedForSelectedDate || !canReserve}
                   onChange={() => {
                     if (isDailyBookingClosedForSelectedDate) return
                     setIsAgreementModalOpen(true)
@@ -584,7 +632,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
             </div>
           )}
 
-          {user?.role === "admin" ? (
+          {user?.role === "admin" && !paidPolicy ? (
             <div className={uiStyles("admin-booking-field")}>
               <label htmlFor="bookedOnBehalf" className={uiStyles("admin-booking-label")}>
                 {t("BookOnBehalf")}
@@ -615,6 +663,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
           </UiCard>
           <UiCard as="div" className={uiStyles("scheduler-side-card scheduler-resource-card")}>
             <h4>{selectedResourceLabel}</h4>
+            {paidPolicy && <p className="tw:text-primary">Reserva mediante pagamento · {money(paidPolicy.pricing.amountCents || 0)} por {paidPolicy.type === 'daily' ? 'dia' : `${paidPolicy.pricing.blockMinutes} minutos`}. Escolha uma data e um horário para conferir as condições.</p>}
             {selectedResourceDescription ? <p>{selectedResourceDescription}</p> : null}
           </UiCard>
         </aside>
@@ -681,7 +730,9 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
             </UiButton>
           </div>
 
-          {!batchBookingResult ? (
+          {paidPolicy && pendingBookingData ? (
+            <PaidReservationConfirmation key={`${pendingBookingData.resourceId}:${pendingBookingData.startTime}:${pendingBookingData.endTime}`} selection={pendingBookingData} resourceName={selectedResourceLabel} timeZone={paymentTimeZone} document={paymentDocument} onClose={closeConfirmBookingPanel} />
+          ) : !batchBookingResult ? (
             <>
               <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-4 tw:overflow-y-auto tw:px-4 tw:py-3">
                 <div className={uiStyles("booking-confirm-panel-subtitle")}>
@@ -703,7 +754,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                   <UiBadge variant="outline" className={uiStyles("booking-confirm-chip-available")}>Disponível</UiBadge>
                 </div>
 
-                {selectedOption === "hourly" && pendingHourlySelection ? (
+                {!paidPolicy && selectedOption === "hourly" && pendingHourlySelection ? (
                   <>
                     <div className={uiStyles("booking-recurring-toggle-row")}>
                       <div className={uiStyles("booking-recurring-toggle-label")}>
@@ -780,7 +831,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                   variant="primary"
                   fullWidth={true}
                   onClick={handleConfirmBooking}
-                  disabled={isCreatingBooking || isCreatingBatchBooking}
+                  disabled={isCreatingBooking || isCreatingBatchBooking || !canReserve}
                   isLoading={isCreatingBooking || isCreatingBatchBooking}
                 >
                   {recurringButtonLabel}

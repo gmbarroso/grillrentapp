@@ -1,3 +1,5 @@
+import { useReservationPaymentsAvailability } from '../../hooks/booking/useReservationPaymentsAvailability'
+import { Link } from 'react-router-dom'
 import { Card as UiCard } from "../../components/ui/card"
 import { Input as UiInput } from "../../components/ui/input"
 import { NativeSelect as UiNativeSelect } from "../../components/ui/native-select"
@@ -19,6 +21,7 @@ type StatusFilter = "all" | "confirmed"
 type ResourceFilter = "all" | "hourly" | "daily"
 
 const AdminBookings = () => {
+  const reservationPaymentsAvailable = useReservationPaymentsAvailability()
   const { token } = useAuth()
   const { showToast } = useToast()
   const [search, setSearch] = useState("")
@@ -70,6 +73,7 @@ const AdminBookings = () => {
 
   return (
     <div className={uiStyles("admin-bookings-page")}>
+      {reservationPaymentsAvailable && <Link to="/reservation-payments" className="tw:block tw:p-3 tw:text-primary">Acompanhar pagamentos e devoluções de reservas →</Link>}
       <header className={uiStyles("admin-page-heading")}>
         <h2>Todas as Reservas</h2>
         <p>Visualize e gerencie todas as reservas do condomínio</p>
@@ -155,7 +159,7 @@ const AdminBookings = () => {
                       ) : null}
                     </UiTableCell>
                     <UiTableCell className={uiStyles("admin-bookings-actions-column")}>
-                      <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("table-icon-button")} onClick={() => setDeletingBooking(booking)} aria-label="Excluir reserva">
+                      <UiButton variant="ghost" size="icon-sm" type="button" className={uiStyles("table-icon-button")} onClick={() => booking.requiresPaymentManagement ? window.location.assign('/reservation-payments') : setDeletingBooking(booking)} aria-label="Excluir reserva">
                         <Trash2 size={14} />
                       </UiButton>
                     </UiTableCell>

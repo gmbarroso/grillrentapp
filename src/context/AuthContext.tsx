@@ -178,17 +178,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         profileResponse = await fetchProfile()
       } catch (error) {
+        const fallbackToken = loginResult?.access_token
         const canRetryWithBearer =
           PROFILE_BEARER_FALLBACK_ENABLED
           && shouldRetryProfileWithBearer(error)
-          && typeof loginResult?.access_token === "string"
-          && loginResult.access_token.length > 0
-        if (!canRetryWithBearer) {
+          && typeof fallbackToken === "string"
+          && fallbackToken.length > 0
+        if (!canRetryWithBearer || typeof fallbackToken !== "string") {
           throw error
         }
         authDebug("[Auth] Retrying profile bootstrap with bearer fallback")
-        setRuntimeBearerToken(loginResult.access_token)
-        profileResponse = await fetchProfile({ bearerToken: loginResult.access_token })
+        setRuntimeBearerToken(fallbackToken)
+        profileResponse = await fetchProfile({ bearerToken: fallbackToken })
       }
       if (!profileResponse?.user) {
         throw new Error("Não foi possível confirmar a sessão autenticada")

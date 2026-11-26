@@ -27,7 +27,8 @@ export interface ReservedSlotInfo {
   bookedOnBehalf?: string | null
 }
 
-export function useReservedTimes(resourceType: "hourly" | "daily" | undefined, date?: Date) {
+export function useReservedTimes(resourceType: "hourly" | "daily" | undefined, date?: Date, resourceId?: string) {
+  const [reservedIntervals, setReservedIntervals] = useState<{startTime: string; endTime: string}[]>([])
   const [reservedTimes, setReservedTimes] = useState<string[]>([])
   const [reservedTimeDetails, setReservedTimeDetails] = useState<Record<string, ReservedSlotInfo>>({})
   const [reservedDays, setReservedDays] = useState<string[]>([])
@@ -47,6 +48,13 @@ export function useReservedTimes(resourceType: "hourly" | "daily" | undefined, d
   }, [])
 
   useEffect(() => {
+    let active = true
+    setReservedIntervals([])
+    setReservedTimes([])
+    setReservedTimeDetails({})
+    setReservedDays([])
+    setReservedDayDetails({})
+    setError(null)
     const fetchReservedTimes = async () => {
       // Hourly resources require a specific date.
       if (!resourceType || (resourceType === "hourly" && !date)) {
@@ -54,10 +62,11 @@ export function useReservedTimes(resourceType: "hourly" | "daily" | undefined, d
         setReservedTimeDetails({})
         setReservedDays([])
         setReservedDayDetails({})
+        setIsLoading(false)
         return
       }
 
-      if (!isMounted.current) return
+      if (!active || !isMounted.current) return
 
       setIsLoading(true)
       setError(null)
@@ -68,11 +77,13 @@ export function useReservedTimes(resourceType: "hourly" | "daily" | undefined, d
           endpoint += `&date=${dateKey}`
         }
 
+        if (resourceId) endpoint += `&resourceId=${encodeURIComponent(resourceId)}`
+
         logApiRequest("GET", `${API_BASE_URL}${endpoint}`)
 
         const response = await authenticatedFetch(`${API_BASE_URL}${endpoint}`)
 
-        if (!isMounted.current) return
+        if (!active || !isMounted.current) return
 
         if (!response.ok) {
           throw new Error("Não foi possível carregar os horários reservados")
@@ -81,9 +92,10 @@ export function useReservedTimes(resourceType: "hourly" | "daily" | undefined, d
         const data: ReservedTimesResponse = await response.json()
         logApiResponse(endpoint, response.status, data)
 
-        if (!isMounted.current) return
+        if (!active || !isMounted.current) return
 
         if (resourceType === "hourly" && data.reservedTimes) {
+          setReservedIntervals(data.reservedTimes)
           const bookedTimes: string[] = []
           const bookedTimeDetails: Record<string, ReservedSlotInfo> = {}
 
@@ -106,21 +118,23 @@ export function useReservedTimes(resourceType: "hourly" | "daily" | undefined, d
         }
       } catch (err) {
         console.error("Error fetching reserved times:", err)
-        if (isMounted.current) {
+        if (active && isMounted.current) {
           const apiError = handleApiError(err, `/bookings/reserved-times?resourceType=${resourceType}`)
           setError(apiError)
         }
       } finally {
-        if (isMounted.current) {
+        if (active && isMounted.current) {
           setIsLoading(false)
         }
       }
     }
 
-    fetchReservedTimes()
-  }, [resourceType, dateKey, authenticatedFetch])
+    void fetchReservedTimes()
+    return () => { active = false }
+  }, [resourceType, resourceId, dateKey, authenticatedFetch])
 
   return {
+    reservedIntervals,
     reservedTimes,
     reservedTimeDetails,
     reservedDays,

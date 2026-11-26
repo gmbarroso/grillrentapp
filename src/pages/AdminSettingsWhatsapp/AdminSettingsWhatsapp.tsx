@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Button } from "../../components"
 import { useToast } from "../../context/ToastContext"
 import { fetchWithAuthHandling, getApiBaseUrl, handleApiError } from "../../utils/api"
-import { FALLBACK_QR_SECONDS, parseOnboardingState, parseQrSeconds, resolveSettingsStage, type OnboardingSnapshot, type OnboardingStage } from "./onboardingState"
+import { parseOnboardingState, resolveSettingsStage, type OnboardingSnapshot, type OnboardingStage } from "./onboardingState"
 import { styles as uiStyles } from "./AdminSettingsWhatsapp.styles"
 
 interface WhatsappSettingsView {
@@ -74,7 +74,6 @@ const AdminSettingsWhatsapp = () => {
   const [isDisconnecting, setIsDisconnecting] = useState(false)
 
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null)
-  const [qrSecondsLeft, setQrSecondsLeft] = useState(FALLBACK_QR_SECONDS)
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false)
   const [stageError, setStageError] = useState<string | null>(null)
   const [groupSyncState, setGroupSyncState] = useState<GroupSyncState>("idle")
@@ -156,17 +155,6 @@ const AdminSettingsWhatsapp = () => {
 
   useEffect(() => {
     if (stage !== "qr_ready" && stage !== "connecting") return
-    if (qrSecondsLeft <= 0) return
-
-    const timeout = window.setTimeout(() => {
-      setQrSecondsLeft((value) => Math.max(0, value - 1))
-    }, 1000)
-
-    return () => window.clearTimeout(timeout)
-  }, [stage, qrSecondsLeft])
-
-  useEffect(() => {
-    if (stage !== "qr_ready" && stage !== "connecting") return
 
     let cancelled = false
     let timeout: number | undefined
@@ -220,7 +208,6 @@ const AdminSettingsWhatsapp = () => {
         const maybeQr = asDataUrl(payload.qr)
         if (maybeQr) {
           setQrCodeDataUrl(maybeQr)
-          setQrSecondsLeft(parseQrSeconds(payload))
           setStage("qr_ready")
         }
       } catch {
@@ -262,7 +249,6 @@ const AdminSettingsWhatsapp = () => {
 
       if (parsedQr) {
         setQrCodeDataUrl(parsedQr)
-        setQrSecondsLeft(parseQrSeconds(payload))
       }
 
       if (parsedStage === "group_selection") {
@@ -301,7 +287,6 @@ const AdminSettingsWhatsapp = () => {
       if (parsedQr) {
         setQrCodeDataUrl(parsedQr)
       }
-      setQrSecondsLeft(parseQrSeconds(payload))
       const parsedStage = parseOnboardingState(payload)
       setStage(parsedStage || "qr_ready")
     } catch (error) {
@@ -471,7 +456,7 @@ const AdminSettingsWhatsapp = () => {
 
             <p className={uiStyles("wa-qr-status")}>
               <span className={uiStyles("wa-dot")} />
-              Aguardando leitura... expira em <strong>{qrSecondsLeft}s</strong>
+              Aguardando leitura. O QR Code expira em 1 minuto.
             </p>
 
             <div className={uiStyles("wa-qr-actions")}>

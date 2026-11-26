@@ -156,7 +156,7 @@ const EditNoticeForm: React.FC<EditNoticeFormProps> = ({ notice, onNoticeUpdated
         >
           Cancelar
         </Button>
-        <Button variant="primary" type="submit" disabled={isLoading || isCancelling}>
+        <Button variant="primary" type="submit" isLoading={isLoading} loadingText="Atualizando aviso..." disabled={isCancelling}>
           Atualizar Aviso
         </Button>
       </footer>

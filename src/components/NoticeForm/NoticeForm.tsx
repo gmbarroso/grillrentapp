@@ -72,6 +72,7 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onNoticeCreated, onCancel }) =>
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isLoading || isCancelling) return
 
     if (!title.trim() || !content.trim()) {
       showToast("Preencha título e conteúdo para publicar o aviso.", "error")
@@ -205,7 +206,7 @@ const NoticeForm: React.FC<NoticeFormProps> = ({ onNoticeCreated, onCancel }) =>
         >
           Cancelar
         </Button>
-        <Button variant="primary" type="submit" disabled={isLoading || isCancelling}>
+        <Button variant="primary" type="submit" isLoading={isLoading} loadingText="Publicando aviso..." disabled={isCancelling}>
           Publicar Aviso
         </Button>
       </footer>

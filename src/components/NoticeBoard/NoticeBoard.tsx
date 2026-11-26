@@ -14,7 +14,6 @@ import { Trash2, Edit, Bell, MessageCircle } from "lucide-react"
 import EditNoticeForm from "../NoticeForm/EditNoticeForm"
 import { styles as uiStyles } from "./NoticeBoard.styles"
 import type { Notice } from "../../types"
-import { useLoading } from "../../context/LoadingContext"
 
 interface NoticeBoardProps {
   notices: Notice[]
@@ -46,11 +45,11 @@ const NoticeBoard: React.FC<NoticeBoardProps> = ({
   const { t } = useTranslation()
   const { user } = useAuth()
   const { deleteNotice } = useDeleteNotice()
+  const [isDeleting, setIsDeleting] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null)
   const [editingNotice, setEditingNotice] = useState<Notice | null>(null)
   const { showToast } = useToast()
-  const { setIsLoading } = useLoading()
 
   const handleDeleteClick = (noticeId: string) => {
     setSelectedNoticeId(noticeId)
@@ -66,13 +65,14 @@ const NoticeBoard: React.FC<NoticeBoardProps> = ({
   }
 
   const handleConfirmDelete = useCallback(async () => {
+    if (isDeleting) return
     if (selectedNoticeId) {
       try {
-        setIsLoading(true)
+        setIsDeleting(true)
         const { success, error } = await deleteNotice(selectedNoticeId)
 
         if (success) {
-          onNoticeDeleted(selectedNoticeId)
+          await onNoticeDeleted(selectedNoticeId)
         } else {
           console.error("Error deleting notice:", error)
           showToast(t("NoticeBoard.DeleteError"), "error")
@@ -81,7 +81,7 @@ const NoticeBoard: React.FC<NoticeBoardProps> = ({
         console.error("Error deleting notice:", error)
         showToast(t("NoticeBoard.DeleteError"), "error")
       } finally {
-        setIsLoading(false)
+        setIsDeleting(false)
         setIsModalOpen(false)
         setSelectedNoticeId(null)
       }
@@ -89,12 +89,13 @@ const NoticeBoard: React.FC<NoticeBoardProps> = ({
       setIsModalOpen(false)
       setSelectedNoticeId(null)
     }
-  }, [selectedNoticeId, deleteNotice, onNoticeDeleted, showToast, t, setIsLoading])
+  }, [selectedNoticeId, deleteNotice, onNoticeDeleted, showToast, t, isDeleting])
 
   const handleCloseModal = useCallback(() => {
+    if (isDeleting) return
     setIsModalOpen(false)
     setSelectedNoticeId(null)
-  }, [])
+  }, [isDeleting])
 
   const canShowManageActions = user?.role === "admin" && canManageNotices
 
@@ -200,10 +201,10 @@ const NoticeBoard: React.FC<NoticeBoardProps> = ({
         <h2>{t("NoticeBoard.ConfirmDeleteTitle")}</h2>
         <p>{t("NoticeBoard.ConfirmDeleteMessage")}</p>
         <div className={uiStyles("modal-actions")}>
-          <Button variant="danger" onClick={handleConfirmDelete} className={uiStyles("confirm-delete-button")}>
+          <Button variant="danger" onClick={handleConfirmDelete} isLoading={isDeleting} loadingText="Excluindo aviso..." className={uiStyles("confirm-delete-button")}>
             {t("NoticeBoard.ConfirmDelete")}
           </Button>
-          <Button variant="secondary" onClick={handleCloseModal} className={uiStyles("cancel-button")}>
+          <Button variant="secondary" onClick={handleCloseModal} disabled={isDeleting} className={uiStyles("cancel-button")}>
             {t("NoticeBoard.CancelDelete")}
           </Button>
         </div>

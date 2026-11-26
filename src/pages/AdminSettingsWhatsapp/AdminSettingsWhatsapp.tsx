@@ -440,6 +440,9 @@ const AdminSettingsWhatsapp = () => {
             <span className={uiStyles("wa-loading-icon")}><Loader2 size={26} /></span>
             <h3>{stage === "creating_instance" ? "Preparando conexão..." : "Conectando WhatsApp..."}</h3>
             <p className={uiStyles("wa-muted")}>Estamos preparando a conexão com seu WhatsApp.</p>
+            <Button variant="primary" isLoading loadingText="Conectando WhatsApp..." fullWidth>
+              Conectar WhatsApp
+            </Button>
           </div>
         )}
 

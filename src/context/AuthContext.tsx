@@ -11,6 +11,7 @@ import {
   clearRuntimeBearerToken,
   resetUnauthorizedSignal,
   setRuntimeBearerToken,
+  getApiBaseUrl,
 } from "../utils/api"
 import {
   clearStoredAccessToken,
@@ -20,7 +21,8 @@ import {
   readStoredAccessToken,
   stripAccessTokenFromUrl,
 } from "../utils/auth-storage"
-import { clearStoredCsrfToken } from "../utils/csrf"
+import { clearStoredCsrfToken, readCsrfToken } from "../utils/csrf"
+import { beginBrowserSession, endBrowserSession, getSessionEndReason, startSessionMonitor, tokenExpiresAt, type SessionEndReason } from "../utils/session-lifecycle"
 import { authDebug, authError } from "../utils/auth-logger"
 import { shouldRetryProfileWithBearer } from "../utils/auth-profile-bootstrap"
 import type { OnboardingFlags, TourState, User } from "../types"
@@ -60,7 +62,7 @@ const defaultTourState: TourState = {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [isAuthResolved, setIsAuthResolved] = useState(false)
-  const [token, setToken] = useState<string | null>(COOKIE_SESSION_TOKEN)
+  const [token, setToken] = useState<string | null>(() => getSessionEndReason() ? null : COOKIE_SESSION_TOKEN)
 
   const { data: userResponse, error: userError, isLoading: isUserLoading, fetchProfile } = useUserProfile(token)
   const { login: loginMutate, isLoading: isLoginLoading } = useLoginUser()
@@ -70,10 +72,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const authResetInProgressRef = useRef(false)
   const loginInFlightRef = useRef(false)
 
-  const redirectToLogin = useCallback(() => {
+  const redirectToLogin = useCallback((reason?: SessionEndReason) => {
     if (typeof window === "undefined") return
     if (!PUBLIC_AUTH_PATHS.has(window.location.pathname)) {
-      window.location.replace("/login")
+      window.location.replace(reason ? `/login?reason=${reason}` : "/login")
     }
   }, [])
 
@@ -86,33 +88,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null)
   }, [])
 
-  const handleUnauthorized = useCallback(() => {
+  const handleUnauthorized = useCallback((reason: SessionEndReason = 'expired') => {
     if (authResetInProgressRef.current) return
 
     authResetInProgressRef.current = true
+    endBrowserSession(reason)
+    // Revoke a still-valid idle session without delaying navigation on a slow server.
+    if (reason === 'inactivity') {
+      const accessToken = readStoredAccessToken()
+      const csrf = readCsrfToken()
+      void fetch(`${getApiBaseUrl()}/users/logout`, {
+        method: 'POST', credentials: 'include', keepalive: true,
+        headers: { ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}), ...(csrf ? { 'X-CSRF-Token': csrf } : {}) },
+      }).catch(() => { /* Local logout must also work offline. */ })
+    }
     clearAuthState()
     setIsAuthResolved(true)
     setIsLoading(false)
-    redirectToLogin()
+    redirectToLogin(reason)
   }, [clearAuthState, redirectToLogin, setIsLoading])
 
   useEffect(() => {
+    if (getSessionEndReason()) {
+      authResetInProgressRef.current = true
+      setToken(null)
+      setIsAuthResolved(true)
+      redirectToLogin(getSessionEndReason()!)
+      return
+    }
     if (window.location.pathname !== "/signup/verify" && stripAccessTokenFromUrl()) {
       authDebug("[Auth] Removed token-like params from URL before auth bootstrap")
     }
     const persistedAccessToken = readStoredAccessToken()
     setRuntimeBearerToken(persistedAccessToken)
+    const expiresAt = tokenExpiresAt(persistedAccessToken)
+    if (expiresAt !== null && Date.now() >= expiresAt) {
+      handleUnauthorized()
+      return
+    }
 
     authResetInProgressRef.current = false
     resetUnauthorizedSignal()
     setToken(COOKIE_SESSION_TOKEN)
     setIsAuthResolved(false)
-  }, [clearAuthState, redirectToLogin])
+  }, [clearAuthState, redirectToLogin, handleUnauthorized])
 
   useEffect(() => {
+    if (authResetInProgressRef.current) return
     if (isUserLoading) return
 
-    if (userResponse?.user && !userError) {
+    const sessionRejected = (userError as { status?: number } | undefined)?.status === 401
+    if (userResponse?.user && !sessionRejected) {
       authResetInProgressRef.current = false
       setToken(COOKIE_SESSION_TOKEN)
       setIsAuthenticated(true)
@@ -122,6 +148,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (!isUserLoading && userError) {
       if (loginInFlightRef.current) return
+      if (!sessionRejected) {
+        // A slow/unavailable profile service is not evidence of an expired session.
+        setIsAuthResolved(true)
+        return
+      }
       if (!PUBLIC_AUTH_PATHS.has(window.location.pathname)) {
         handleUnauthorized()
       }
@@ -150,6 +181,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [handleUnauthorized])
 
   useEffect(() => {
+    if (!isAuthenticated) return
+    return startSessionMonitor(readStoredAccessToken, handleUnauthorized)
+  }, [isAuthenticated, handleUnauthorized])
+
+  useEffect(() => {
     setIsLoading(isUserLoading || isLoginLoading || isLogoutLoading)
   }, [isUserLoading, isLoginLoading, isLogoutLoading, setIsLoading])
 
@@ -174,6 +210,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       resetUnauthorizedSignal()
       authResetInProgressRef.current = false
+      beginBrowserSession()
       let profileResponse: Awaited<ReturnType<typeof fetchProfile>>
       try {
         profileResponse = await fetchProfile()
@@ -248,8 +285,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     () => ({
       isAuthenticated,
       isAuthResolved,
-      user: userError ? null : (userResponse?.user ?? null),
-      onboarding: userError
+      user: (userError as { status?: number } | undefined)?.status === 401 ? null : (userResponse?.user ?? null),
+      onboarding: (userError as { status?: number } | undefined)?.status === 401
         ? defaultOnboardingState
         : {
             mustProvideEmail: Boolean(userResponse?.mustProvideEmail ?? userResponse?.onboarding?.mustProvideEmail),
@@ -257,7 +294,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             mustChangePassword: Boolean(userResponse?.mustChangePassword ?? userResponse?.onboarding?.mustChangePassword),
             onboardingRequired: Boolean(userResponse?.onboardingRequired ?? userResponse?.onboarding?.onboardingRequired),
           },
-      tour: userError
+      tour: (userError as { status?: number } | undefined)?.status === 401
         ? defaultTourState
         : {
             firstAccessTourVersionCompleted: userResponse?.tour?.firstAccessTourVersionCompleted ?? null,

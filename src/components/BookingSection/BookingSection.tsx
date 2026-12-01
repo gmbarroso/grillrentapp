@@ -487,7 +487,7 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
         ))}
       </div>
 
-      {!canReserve && <div role="status" className="tw:mb-4 tw:space-y-2 tw:rounded-lg tw:border tw:border-warning/40 tw:bg-warning/10 tw:p-4 tw:text-sm"><p>{accessMessage}</p><button type="button" className="tw:text-primary tw:underline" onClick={() => void refreshAccess()}>Atualizar situação</button></div>}
+      {!canReserve && accessMessage && <div role="status" className="tw:mb-4 tw:space-y-2 tw:rounded-lg tw:border tw:border-warning/40 tw:bg-warning/10 tw:p-4 tw:text-sm"><p>{accessMessage}</p><button type="button" className="tw:text-primary tw:underline" onClick={() => void refreshAccess()}>Atualizar situação</button></div>}
       <div className={uiStyles("scheduler-content")}>
         <div className={uiStyles("scheduler-main")}>
           <div className={uiStyles("scheduler-day-title")}>

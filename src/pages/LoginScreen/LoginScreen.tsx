@@ -26,6 +26,7 @@ export default function LoginScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
+  const sessionReason = new URLSearchParams(location.search).get('reason')
   const { login } = useAuth()
   const { t } = useTranslation()
   const { setIsLoading } = useLoading()
@@ -102,6 +103,13 @@ export default function LoginScreen() {
             <CardDescription>Entre com os dados do seu condomínio</CardDescription>
           </CardHeader>
           <CardContent>
+            {(sessionReason === 'inactivity' || sessionReason === 'expired') && (
+              <p role="status" className="tw:mb-4 tw:rounded-lg tw:bg-secondary tw:p-3 tw:text-sm">
+                {sessionReason === 'inactivity'
+                  ? 'Sua sessão foi encerrada após 15 minutos sem atividade. Entre novamente para continuar.'
+                  : 'Sua sessão expirou ou não é mais válida. Entre novamente para continuar.'}
+              </p>
+            )}
             <form className="tw:flex tw:flex-col tw:gap-4" onSubmit={handleSubmit} autoComplete="on" aria-busy={isSubmitting}>
               <div className="tw:space-y-2">
                 <label htmlFor="organizationSlug" className="tw:block tw:text-sm tw:font-semibold">Código do condomínio</label>

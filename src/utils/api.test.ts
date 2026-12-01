@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { clearRuntimeBearerToken, fetchWithAuthHandling, setRuntimeBearerToken } from "./api"
+import { AUTH_UNAUTHORIZED_EVENT, clearRuntimeBearerToken, fetchWithAuthHandling, resetUnauthorizedSignal, setRuntimeBearerToken } from "./api"
 import { clearStoredAccessToken, clearStoredAuthIdentityHint, persistAccessToken, persistAuthIdentityHint } from "./auth-storage"
 
 describe("fetchWithAuthHandling runtime bearer fallback", () => {
@@ -7,6 +7,7 @@ describe("fetchWithAuthHandling runtime bearer fallback", () => {
 
   beforeEach(() => {
     clearRuntimeBearerToken()
+    resetUnauthorizedSignal()
     clearStoredAccessToken()
     clearStoredAuthIdentityHint()
     fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -34,6 +35,41 @@ describe("fetchWithAuthHandling runtime bearer fallback", () => {
     const init = fetchMock.mock.calls[0][1] as RequestInit
     const headers = new Headers(init.headers)
     expect(headers.get("Authorization")).toBe("Bearer runtime-token")
+  })
+
+  it('rejects an already expired credential before making a protected request', async () => {
+    const events = new EventTarget(), expired = vi.fn()
+    events.addEventListener(AUTH_UNAUTHORIZED_EVENT, expired)
+    vi.stubGlobal('window', events)
+    setRuntimeBearerToken(`e30.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 60 }))}.test`)
+    const response = await fetchWithAuthHandling('https://example.com/organizations/current')
+    expect(response.status).toBe(401)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(expired).toHaveBeenCalledOnce()
+  })
+
+  it('signals forced login when the server rejects the current session', async () => {
+    const events = new EventTarget(), expired = vi.fn()
+    events.addEventListener(AUTH_UNAUTHORIZED_EVENT, expired)
+    vi.stubGlobal('window', events)
+    setRuntimeBearerToken('current-token')
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 401 }))
+    await fetchWithAuthHandling('https://example.com/organizations/current')
+    expect(expired).toHaveBeenCalledOnce()
+  })
+
+  it('does not terminate a new login because an old request returned 401 late', async () => {
+    const events = new EventTarget(), expired = vi.fn()
+    events.addEventListener(AUTH_UNAUTHORIZED_EVENT, expired)
+    vi.stubGlobal('window', events)
+    let resolve!: (response: Response) => void
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(r => { resolve = r }))
+    setRuntimeBearerToken('old-token')
+    const pending = fetchWithAuthHandling('https://example.com/organizations/current')
+    setRuntimeBearerToken('fresh-token')
+    resolve(new Response('{}', { status: 401 }))
+    await pending
+    expect(expired).not.toHaveBeenCalled()
   })
 
   it("does not override explicit Authorization header", async () => {

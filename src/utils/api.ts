@@ -1,6 +1,7 @@
 import { authDebug, authError, sanitizeForLog, stripSensitiveQueryParams } from "./auth-logger"
 import { readStoredAccessToken, readStoredAuthIdentityHint } from "./auth-storage"
 import { isStateChangingMethod, readCsrfToken } from "./csrf"
+import { tokenExpiresAt } from './session-lifecycle'
 
 let unauthorizedSignalSent = false
 let runtimeBearerToken: string | null = null
@@ -56,6 +57,14 @@ export const fetchWithAuthHandling = async (url: string, options: RequestInit = 
   if (!headers.has("Authorization") && effectiveBearerToken) {
     headers.set("Authorization", `Bearer ${effectiveBearerToken}`)
   }
+  const requestToken = headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || null
+  const expiresAt = tokenExpiresAt(requestToken)
+  if (expiresAt !== null && Date.now() >= expiresAt) {
+    signalUnauthorizedOnce(url)
+    return new Response(JSON.stringify({ message: 'Invalid or expired token' }), {
+      status: 401, headers: { 'Content-Type': 'application/json' },
+    })
+  }
   if (identityHint?.organizationSlug && !headers.has("X-Organization-Slug-Hint")) {
     headers.set("X-Organization-Slug-Hint", identityHint.organizationSlug)
   }
@@ -81,7 +90,7 @@ export const fetchWithAuthHandling = async (url: string, options: RequestInit = 
     cache: "no-store",
   })
 
-  if (response.status === 401) {
+  if (response.status === 401 && requestToken === (runtimeBearerToken || readStoredAccessToken())) {
     authDebug(`[API] Unauthorized response`, { endpoint: stripSensitiveQueryParams(url) })
     signalUnauthorizedOnce(url)
   }

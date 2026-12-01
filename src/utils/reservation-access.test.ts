@@ -9,6 +9,11 @@ const org = (data: Partial<OrganizationSettings>) => ({
   ...data,
 })
 describe('reservation controls reflect actual entitlement', () => {
+  it('does not misrepresent an expired session as a condominium problem', () => {
+    const error = Object.assign(new Error('Invalid or expired token'), { status: 401 })
+    expect(reservationAccess(org({ subscriptionStatus: 'legacy' }), 'admin', error))
+      .toEqual({ canReserve: false, message: '' })
+  })
   it('blocks suspended and expired subscriptions for residents and administrators', () => {
     for (const role of ['resident', 'admin'])
       for (const subscriptionStatus of ['suspended', 'trial_expired'] as const)

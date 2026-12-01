@@ -13,6 +13,7 @@ import type {
   OrganizationSettings,
   UpdateOrganizationSettingsPayload,
 } from '../../types'
+import { normalizeProfileApiError } from '../../utils/auth-profile-bootstrap'
 
 const API_BASE_URL = getApiBaseUrl()
 const ORGANIZATION_ENDPOINT = `${API_BASE_URL}/organizations/current`
@@ -35,6 +36,7 @@ export function useOrganizationSettings() {
       try {
         const response = await fetchWithAuthHandling(endpoint)
         if (!response.ok) {
+          if (response.status === 401) throw await normalizeProfileApiError(response)
           const message = await extractApiErrorMessage(
             response,
             `Não foi possível carregar as configurações do condomínio: ${response.status}`,

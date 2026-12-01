@@ -4,6 +4,9 @@ export function reservationAccess(
   role: string | undefined,
   error?: unknown,
 ) {
+  // Authentication is handled centrally; never show a condominium warning during logout.
+  if ((error as { status?: number } | undefined)?.status === 401)
+    return { canReserve: false, message: '' }
   if (error)
     return {
       canReserve: false,

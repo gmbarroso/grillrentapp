@@ -20,7 +20,7 @@ export default defineConfig(({ mode, command }) => {
       "process.env": env,
     },
     server: {
-      allowedHosts: ["sb-5bj4rdo85skt.vercel.run", "sb-1fk84lgt1r28.vercel.run", "sb-6lqj8c2bbx25.vercel.run"],
+      allowedHosts: ["sb-5bj4rdo85skt.vercel.run", "sb-1fk84lgt1r28.vercel.run"],
       proxy: {
         ...(connectSandbox ? { '/__connect-sandbox': { target: 'http://127.0.0.1:53641', changeOrigin: true } } : {}),
         ...(localDemo ? { '/__demo': { target: 'http://127.0.0.1:53631', changeOrigin: true } } : {}),

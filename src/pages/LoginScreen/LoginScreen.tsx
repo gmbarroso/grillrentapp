@@ -80,7 +80,10 @@ export default function LoginScreen() {
         navigate("/dashboard")
       } else {
         const isInvalidSlug = result.errorCode === "INVALID_CONDOMINIUM_CODE"
-        showToast(isInvalidSlug ? t("Login.InvalidCondominiumCode") : t("Login.Error"), "error")
+        const message = result.errorCode === "SESSION_CONFIRMATION_FAILED" && result.errorMessage
+          ? result.errorMessage
+          : isInvalidSlug ? t("Login.InvalidCondominiumCode") : t("Login.Error")
+        showToast(message, "error")
       }
     } catch (err) {
       console.error("Login error:", err)

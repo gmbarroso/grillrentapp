@@ -45,7 +45,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 const COOKIE_SESSION_TOKEN = "cookie-session"
-const PUBLIC_AUTH_PATHS = new Set(["/login", "/signup", "/forgot-password", "/reset-password"])
+const PUBLIC_AUTH_PATHS = new Set([
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  ...(import.meta.env.DEV ? ["/prototipo/convidados"] : []),
+])
 const PROFILE_BEARER_FALLBACK_ENABLED = (process.env.REACT_APP_AUTH_PROFILE_BEARER_FALLBACK ?? "true").toLowerCase() !== "false"
 const defaultOnboardingState: OnboardingFlags = {
   mustProvideEmail: false,

@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useRef } from "react"
+import { Suspense, lazy, useEffect, useRef } from "react"
 import { Route, Routes, Navigate, useLocation, Outlet } from "react-router-dom"
 import { useAuth } from "./context/AuthContext"
 import {
@@ -31,6 +31,9 @@ import {
 } from "./pages"
 import { DashboardHomeSkeleton, DashboardLayout, LoadingSpinner } from "./components"
 import { styles as uiStyles } from "./routes.styles"
+
+// Unauthenticated prototype: only registered in dev so it never ships to production builds.
+const GuestListPrototype = import.meta.env.DEV ? lazy(() => import("./pages/GuestListPrototype/GuestListPrototype")) : null
 
 const resolveOnboardingRoute = (flags: {
   mustProvideEmail: boolean
@@ -173,6 +176,16 @@ export const AppRoutes = () => {
       <Route path="/forgot-password" element={<ForgotPasswordRequest />} />
       <Route path="/reset-password" element={<ForgotPasswordReset />} />
       <Route path="/signup" element={<SignUp />} />
+      {GuestListPrototype && (
+        <Route
+          path="/prototipo/convidados"
+          element={
+            <Suspense fallback={<LoadingSpinner />}>
+              <GuestListPrototype />
+            </Suspense>
+          }
+        />
+      )}
       <Route element={<ProtectedOnboardingLayout />}>
         <Route path="/onboarding/welcome" element={<OnboardingWelcome />} />
         <Route path="/onboarding/email" element={<OnboardingEmail />} />

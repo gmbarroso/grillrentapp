@@ -1,4 +1,5 @@
 import { useFetch } from "../useFetch"
+import { useSWRConfig } from "swr"
 import type { UserResponse } from "../../types"
 import { getApiBaseUrl, logApiRequest, logApiResponse, handleApiError, fetchWithAuthHandling } from "../../utils/api"
 import { normalizeProfileApiError } from "../../utils/auth-profile-bootstrap"
@@ -6,6 +7,7 @@ import { normalizeProfileApiError } from "../../utils/auth-profile-bootstrap"
 const API_BASE_URL = getApiBaseUrl()
 
 export function useUserProfile(token?: string | null) {
+  const { mutate: mutateCache } = useSWRConfig()
   const fetcher = (url: string): Promise<UserResponse> => {
     logApiRequest("GET", url)
     return fetchWithAuthHandling(url)
@@ -25,7 +27,7 @@ export function useUserProfile(token?: string | null) {
       })
   }
 
-  const { data, isError, isLoading, mutate } = useFetch<UserResponse>(token ? `${API_BASE_URL}/users/profile` : null, {
+  const { data, isError, isLoading } = useFetch<UserResponse>(token ? `${API_BASE_URL}/users/profile` : null, {
     fetcher,
   })
 
@@ -35,7 +37,10 @@ export function useUserProfile(token?: string | null) {
       logApiRequest("GET", `${API_BASE_URL}${endpoint}`)
       const headers = options?.bearerToken ? { Authorization: `Bearer ${options.bearerToken}` } : undefined
 
-      const response = await mutate(() =>
+      // Login can start with token=null after expiry/logout. Bound mutate would
+      // silently skip this request for a disabled key. Use the stable profile key
+      // so the new session is confirmed and its profile primes the SWR cache.
+      const response = await mutateCache<UserResponse>(`${API_BASE_URL}${endpoint}`, () =>
         fetchWithAuthHandling(`${API_BASE_URL}${endpoint}`, { headers })
           .then((res) => {
             logApiResponse(endpoint, res.status)
@@ -49,6 +54,7 @@ export function useUserProfile(token?: string | null) {
           .catch((err) => {
             throw handleApiError(err, endpoint)
           }),
+        { revalidate: false },
       )
       if (!response) {
         throw new Error("Não foi possível carregar o perfil")

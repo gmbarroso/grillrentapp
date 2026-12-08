@@ -195,6 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     block: number,
     password: string,
   ): Promise<{ success: boolean; errorCode?: string; errorMessage?: string }> => {
+    let credentialsAccepted = false
     try {
       loginInFlightRef.current = true
       setIsAuthResolved(false)
@@ -204,6 +205,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       clearStoredCsrfToken()
       clearStoredAuthIdentityHint()
       const loginResult = await loginMutate({ organizationSlug, apartment, block, password })
+      credentialsAccepted = true
       if (typeof loginResult?.access_token === "string" && loginResult.access_token.length > 0) {
         persistAccessToken(loginResult.access_token)
         setRuntimeBearerToken(loginResult.access_token)
@@ -252,8 +254,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         : undefined
       return {
         success: false,
-        errorCode,
-        errorMessage: error instanceof Error ? error.message : "Falha no login",
+        errorCode: credentialsAccepted ? "SESSION_CONFIRMATION_FAILED" : errorCode,
+        errorMessage: credentialsAccepted
+          ? "Seu login foi aceito, mas não foi possível carregar seu perfil. Tente novamente em instantes."
+          : error instanceof Error ? error.message : "Falha no login",
       }
     }
   }

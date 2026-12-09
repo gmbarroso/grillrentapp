@@ -31,9 +31,12 @@ import {
 } from "./pages"
 import { DashboardHomeSkeleton, DashboardLayout, LoadingSpinner } from "./components"
 import { styles as uiStyles } from "./routes.styles"
+import { GUEST_LIST_FEATURE_ENABLED } from "./utils/features"
 
-// Unauthenticated prototype: only registered in dev so it never ships to production builds.
-const GuestListPrototype = import.meta.env.DEV ? lazy(() => import("./pages/GuestListPrototype/GuestListPrototype")) : null
+// Doorman area: registered only while the guest list feature is enabled.
+const PortariaLayout = GUEST_LIST_FEATURE_ENABLED ? lazy(() => import("./pages/Portaria/PortariaLayout")) : null
+const PortariaToday = GUEST_LIST_FEATURE_ENABLED ? lazy(() => import("./pages/Portaria/PortariaToday")) : null
+const PortariaGuestList = GUEST_LIST_FEATURE_ENABLED ? lazy(() => import("./pages/Portaria/PortariaGuestList")) : null
 
 const resolveOnboardingRoute = (flags: {
   mustProvideEmail: boolean
@@ -81,6 +84,9 @@ const ProtectedDashboardLayout: React.FC = () => {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
+  }
+  if (user?.role === "doorman") {
+    return <Navigate to="/portaria" replace />
   }
   if (user?.role !== "admin" && location.pathname.startsWith("/admin/")) {
     return <Navigate to="/" replace />
@@ -176,15 +182,18 @@ export const AppRoutes = () => {
       <Route path="/forgot-password" element={<ForgotPasswordRequest />} />
       <Route path="/reset-password" element={<ForgotPasswordReset />} />
       <Route path="/signup" element={<SignUp />} />
-      {GuestListPrototype && (
+      {PortariaLayout && PortariaToday && PortariaGuestList && (
         <Route
-          path="/prototipo/*"
+          path="/portaria"
           element={
             <Suspense fallback={<LoadingSpinner />}>
-              <GuestListPrototype />
+              <PortariaLayout />
             </Suspense>
           }
-        />
+        >
+          <Route index element={<PortariaToday />} />
+          <Route path="reservas/:bookingId" element={<PortariaGuestList />} />
+        </Route>
       )}
       <Route element={<ProtectedOnboardingLayout />}>
         <Route path="/onboarding/welcome" element={<OnboardingWelcome />} />

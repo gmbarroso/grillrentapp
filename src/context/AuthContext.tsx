@@ -5,6 +5,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo, u
 import { useUserProfile } from "../hooks/user/useUserProfile"
 import { useLoginUser } from "../hooks/user/useLoginUser"
 import { useLogoutUser } from "../hooks/user/useLogoutUser"
+import { requestDoormanLogin } from "../hooks/doorman/doormanLogin"
 import { useLoading } from "../context/LoadingContext"
 import {
   AUTH_UNAUTHORIZED_EVENT,
@@ -25,6 +26,8 @@ import { authDebug, authError } from "../utils/auth-logger"
 import { shouldRetryProfileWithBearer } from "../utils/auth-profile-bootstrap"
 import type { OnboardingFlags, TourState, User } from "../types"
 
+type LoginResult = { success: boolean; errorCode?: string; errorMessage?: string }
+
 interface AuthContextType {
   isAuthenticated: boolean
   isAuthResolved: boolean
@@ -32,12 +35,8 @@ interface AuthContextType {
   onboarding: OnboardingFlags
   tour: TourState
   token: string | null
-  login: (
-    organizationSlug: string,
-    apartment: string,
-    block: number,
-    password: string,
-  ) => Promise<{ success: boolean; errorCode?: string; errorMessage?: string }>
+  login: (organizationSlug: string, apartment: string, block: number, password: string) => Promise<LoginResult>
+  loginDoorman: (organizationSlug: string, username: string, password: string) => Promise<LoginResult>
   logout: () => Promise<void>
   deleteUser: () => Promise<void>
   refreshProfile: () => Promise<void>
@@ -51,8 +50,9 @@ const PUBLIC_AUTH_PATHS = new Set([
   "/forgot-password",
   "/reset-password",
 ])
+// The doorman area renders its own sign-in form, so unauthenticated visits must stay on /portaria.
 const isPublicAuthPath = (pathname: string) =>
-  PUBLIC_AUTH_PATHS.has(pathname) || (import.meta.env.DEV && (pathname === "/prototipo" || pathname.startsWith("/prototipo/")))
+  PUBLIC_AUTH_PATHS.has(pathname) || pathname === "/portaria" || pathname.startsWith("/portaria/")
 const PROFILE_BEARER_FALLBACK_ENABLED = (process.env.REACT_APP_AUTH_PROFILE_BEARER_FALLBACK ?? "true").toLowerCase() !== "false"
 const defaultOnboardingState: OnboardingFlags = {
   mustProvideEmail: false,
@@ -160,12 +160,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(isUserLoading || isLoginLoading || isLogoutLoading)
   }, [isUserLoading, isLoginLoading, isLogoutLoading, setIsLoading])
 
-  const login = async (
-    organizationSlug: string,
-    apartment: string,
-    block: number,
-    password: string,
-  ): Promise<{ success: boolean; errorCode?: string; errorMessage?: string }> => {
+  const completeLogin = async (
+    requestLogin: () => Promise<{ access_token?: string } | undefined>,
+    identityHint?: { organizationSlug: string; apartment: string; block: number },
+  ): Promise<LoginResult> => {
     try {
       loginInFlightRef.current = true
       setIsAuthResolved(false)
@@ -174,7 +172,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       clearStoredAccessToken()
       clearStoredCsrfToken()
       clearStoredAuthIdentityHint()
-      const loginResult = await loginMutate({ organizationSlug, apartment, block, password })
+      const loginResult = await requestLogin() as { access_token?: string } | undefined
       if (typeof loginResult?.access_token === "string" && loginResult.access_token.length > 0) {
         persistAccessToken(loginResult.access_token)
         setRuntimeBearerToken(loginResult.access_token)
@@ -185,22 +183,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         profileResponse = await fetchProfile()
       } catch (error) {
+        const fallbackToken = loginResult?.access_token
         const canRetryWithBearer =
           PROFILE_BEARER_FALLBACK_ENABLED
           && shouldRetryProfileWithBearer(error)
-          && typeof loginResult?.access_token === "string"
-          && loginResult.access_token.length > 0
-        if (!canRetryWithBearer) {
+          && typeof fallbackToken === "string"
+          && fallbackToken.length > 0
+        if (!canRetryWithBearer || !fallbackToken) {
           throw error
         }
         authDebug("[Auth] Retrying profile bootstrap with bearer fallback")
-        setRuntimeBearerToken(loginResult.access_token)
-        profileResponse = await fetchProfile({ bearerToken: loginResult.access_token })
+        setRuntimeBearerToken(fallbackToken)
+        profileResponse = await fetchProfile({ bearerToken: fallbackToken })
       }
       if (!profileResponse?.user) {
         throw new Error("Não foi possível confirmar a sessão autenticada")
       }
-      persistAuthIdentityHint({ organizationSlug, apartment, block })
+      if (identityHint) persistAuthIdentityHint(identityHint)
       setToken(COOKIE_SESSION_TOKEN)
       setIsAuthenticated(true)
       setIsAuthResolved(true)
@@ -226,6 +225,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
   }
+
+  const login = (organizationSlug: string, apartment: string, block: number, password: string) =>
+    completeLogin(() => loginMutate({ organizationSlug, apartment, block, password }), { organizationSlug, apartment, block })
+
+  const loginDoorman = (organizationSlug: string, username: string, password: string) =>
+    completeLogin(() => requestDoormanLogin({ organizationSlug, username, password }))
 
   const logout = useCallback(async () => {
     authResetInProgressRef.current = true
@@ -270,6 +275,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           },
       token,
       login,
+      loginDoorman,
       logout,
       deleteUser: handleDeleteUser,
       refreshProfile,

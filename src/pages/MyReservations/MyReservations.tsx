@@ -8,12 +8,19 @@ import { useAllBookings } from "../../hooks/booking/useAllBookings"
 import { useDeleteBooking } from "../../hooks/booking/useDeleteBooking"
 import { compareBookingStartAsc, isBookingForCurrentUser, isUpcomingBooking } from "../../utils/booking-visibility"
 import { styles as uiStyles } from "./MyReservations.styles"
+import { useSearchParams } from "react-router-dom"
+import BookingCompletionDialog from "../../components/GuestList/BookingCompletionDialog"
+import type { Booking } from "../../types"
+import { isBookingPending } from "../../utils/booking-status"
+import { GUEST_LIST_FEATURE_ENABLED } from "../../utils/features"
 
 const MyReservations = () => {
   const { user, token } = useAuth()
   const { showToast } = useToast()
   const { deleteBooking, isLoading: isDeletingBooking } = useDeleteBooking(token ?? "")
   const [bookingToDeleteId, setBookingToDeleteId] = useState<string | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [pendingCreatedBooking, setPendingCreatedBooking] = useState<Booking | null>(null)
 
   const {
     bookings,
@@ -37,9 +44,38 @@ const MyReservations = () => {
       .sort(compareBookingStartAsc)
   }, [bookings, user])
 
-  const handleBookingCreated = useCallback(async () => {
+  const openBookingId = GUEST_LIST_FEATURE_ENABLED ? searchParams.get("reserva") : null
+  const bookingInDialog = useMemo(() => {
+    if (!openBookingId) return null
+    if (pendingCreatedBooking?.id === openBookingId) return pendingCreatedBooking
+    return bookings.find((booking) => booking.id === openBookingId) ?? null
+  }, [bookings, openBookingId, pendingCreatedBooking])
+
+  const openBookingDetails = useCallback(
+    (booking: Booking) => {
+      setSearchParams((params) => {
+        params.set("reserva", booking.id)
+        return params
+      })
+    },
+    [setSearchParams],
+  )
+
+  const closeBookingDetails = useCallback(() => {
+    setPendingCreatedBooking(null)
+    setSearchParams((params) => {
+      params.delete("reserva")
+      return params
+    }, { replace: true })
+  }, [setSearchParams])
+
+  const handleBookingCreated = useCallback(async (createdBooking?: Booking) => {
     await refreshBookings()
-  }, [refreshBookings])
+    if (GUEST_LIST_FEATURE_ENABLED && createdBooking && isBookingPending(createdBooking)) {
+      setPendingCreatedBooking(createdBooking)
+      openBookingDetails(createdBooking)
+    }
+  }, [openBookingDetails, refreshBookings])
 
   const handleDeleteBooking = useCallback((bookingId: string) => {
     setBookingToDeleteId(bookingId)
@@ -83,7 +119,12 @@ const MyReservations = () => {
         emptyMessage="Você não tem reservas."
         onDeleteBooking={handleDeleteBooking}
         isDeletingBooking={isDeletingBooking}
+        onOpenBookingDetails={GUEST_LIST_FEATURE_ENABLED ? openBookingDetails : undefined}
       />
+
+      {GUEST_LIST_FEATURE_ENABLED && (
+        <BookingCompletionDialog booking={bookingInDialog} onClose={closeBookingDetails} onBookingChanged={refreshBookings} />
+      )}
 
       <div className={uiStyles("my-reservations-booking")}>
         <BookingSection token={token ?? ""} onBookingCreated={handleBookingCreated} />

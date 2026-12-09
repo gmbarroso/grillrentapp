@@ -9,6 +9,8 @@ interface CreateResourcePayload {
   name: string
   type: "hourly" | "daily"
   description?: string
+  requiresGuestList?: boolean
+  bookingFeeCents?: number
 }
 
 interface CreateResourceResponse {

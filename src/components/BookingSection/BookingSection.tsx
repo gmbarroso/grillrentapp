@@ -8,7 +8,9 @@ import { Badge as UiBadge } from "../ui/badge"
 
 import type React from "react"
 import { useState, useEffect, useCallback, useMemo } from "react"
-import { CalendarDays, Clock3, RefreshCw, Trash2, X } from "lucide-react"
+import { CalendarDays, Clock3, ListChecks, RefreshCw, Trash2, X } from "lucide-react"
+import { formatCurrencyCents, isBookingPending } from "../../utils/booking-status"
+import { GUEST_LIST_FEATURE_ENABLED } from "../../utils/features"
 import { useTranslation } from "react-i18next"
 import { useAllResources } from "../../hooks/resource/useAllResources"
 import { useCreateBooking } from "../../hooks/booking/useCreateBooking"
@@ -160,6 +162,17 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
   useEffect(() => {
     if (resources?.length && !selectedResource) setSelectedOption(hourlyResource ? "hourly" : "daily")
   }, [resources, selectedResource, hourlyResource])
+
+  const resourceRequirementsText = useMemo(() => {
+    if (!GUEST_LIST_FEATURE_ENABLED || selectedOption !== "daily" || !selectedResource) return ""
+    const feeCents = selectedResource.bookingFeeCents ?? 0
+    const steps = [
+      selectedResource.requiresGuestList && "enviar a lista de convidados",
+      feeCents > 0 && `pagar a taxa de ${formatCurrencyCents(feeCents)}`,
+    ].filter(Boolean)
+    if (steps.length === 0) return ""
+    return `Para confirmar, você vai precisar ${steps.join(" e ")}.`
+  }, [selectedOption, selectedResource])
 
   const selectedResourceDescription = useMemo(
     () => selectedResource?.description?.trim() || "",
@@ -356,10 +369,14 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
         return
       }
 
-      await createBooking(pendingBookingData)
+      const result = (await createBooking(pendingBookingData)) as { booking?: Booking } | (Booking & { booking?: undefined }) | undefined
+      const createdBooking: Booking | undefined = result?.booking ?? (result && "id" in result ? result : undefined)
       await refreshBookings()
-      await onBookingCreated()
-      showToast(t("BookingCreatedSuccess"), "success")
+      await onBookingCreated(createdBooking)
+      showToast(
+        createdBooking && isBookingPending(createdBooking) ? "Data guardada. Conclua as etapas para confirmar a reserva." : t("BookingCreatedSuccess"),
+        "success",
+      )
       setNeedTablesAndChairs(false)
       setBookedOnBehalf("")
       setIsConfirmBookingPanelOpen(false)
@@ -565,6 +582,12 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
               <p className={uiStyles(isDailyBookingClosedForSelectedDate ? "scheduler-grill-warning" : "")}>
                 {isDailyBookingClosedForSelectedDate ? "Já não é mais possível reservar para hoje" : "Disponível para reserva"}
               </p>
+              {resourceRequirementsText && !isDailyBookingClosedForSelectedDate ? (
+                <p className="tw:flex tw:items-start tw:gap-2 tw:text-sm tw:leading-relaxed tw:text-muted-foreground">
+                  <ListChecks className="tw:mt-0.5 tw:size-4 tw:shrink-0 tw:text-primary" aria-hidden="true" />
+                  {resourceRequirementsText}
+                </p>
+              ) : null}
               <Button variant="primary" disabled={isDailyBookingClosedForSelectedDate} onClick={() => openConfirmBookingModal(null)}>
                 Reservar
               </Button>
@@ -702,6 +725,18 @@ const BookingSection: React.FC<BookingSectionProps> = ({ token, onBookingCreated
                   </div>
                   <UiBadge variant="outline" className={uiStyles("booking-confirm-chip-available")}>Disponível</UiBadge>
                 </div>
+
+                {selectedOption === "daily" && resourceRequirementsText ? (
+                  <div className="tw:flex tw:flex-col tw:gap-1 tw:rounded-lg tw:border tw:border-border tw:bg-muted/50 tw:p-3 tw:text-sm tw:leading-relaxed">
+                    <strong className="tw:flex tw:items-center tw:gap-2 tw:font-semibold">
+                      <ListChecks className="tw:size-4 tw:text-primary" aria-hidden="true" />
+                      Próximos passos
+                    </strong>
+                    <p className="tw:text-muted-foreground">
+                      {resourceRequirementsText} A data fica guardada por 30 minutos enquanto você conclui.
+                    </p>
+                  </div>
+                ) : null}
 
                 {selectedOption === "hourly" && pendingHourlySelection ? (
                   <>

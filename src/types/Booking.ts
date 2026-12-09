@@ -1,3 +1,5 @@
+import type { BookingPaymentStatus, BookingStatus } from "./Guest"
+
 export interface Booking {
   id: string
   userId: string
@@ -10,11 +12,18 @@ export interface Booking {
   userBlock: string
   needTablesAndChairs?: boolean
   bookedOnBehalf?: string
+  status?: BookingStatus
+  requiresGuestList?: boolean
+  bookingFeeCents?: number | null
+  paymentStatus?: BookingPaymentStatus
+  holdExpiresAt?: string | null
+  guestCount?: number
+  arrivedCount?: number
 }
 
 export interface BookingSectionProps {
   token: string
-  onBookingCreated: () => void
+  onBookingCreated: (createdBooking?: Booking) => void | Promise<void>
 }
 
 export interface BatchBookingSlotInput {

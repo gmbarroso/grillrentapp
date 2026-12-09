@@ -17,9 +17,10 @@ interface MyNextBookedDatesProps {
   id?: string
   onDeleteBooking?: (bookingId: string) => void
   isDeletingBooking?: boolean
+  onOpenBookingDetails?: (booking: Booking) => void
 }
 
-export default function MyNextBookedDates({ bookings, title = "Minhas próximas reservas", headingLevel: Heading = "h3", actionLabel, onActionClick, emptyMessage = "Você não tem reservas.", emptyActionLabel, layout = "grid", id, onDeleteBooking, isDeletingBooking = false }: MyNextBookedDatesProps) {
+export default function MyNextBookedDates({ bookings, title = "Minhas próximas reservas", headingLevel: Heading = "h3", actionLabel, onActionClick, emptyMessage = "Você não tem reservas.", emptyActionLabel, layout = "grid", id, onDeleteBooking, isDeletingBooking = false, onOpenBookingDetails }: MyNextBookedDatesProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const viewportId = useId()
   const [scrollState, setScrollState] = useState({ overflow: false, previous: false, next: false })
@@ -102,8 +103,8 @@ export default function MyNextBookedDates({ bookings, title = "Minhas próximas 
               : "tw:grid tw:grid-cols-1 tw:gap-4 tw:min-[1100px]:grid-cols-2"}
           >
             {bookings.map((booking) => layout === "carousel"
-              ? <div key={booking.id} className="tw:w-[min(100%,340px)] tw:shrink-0 tw:snap-start tw:[&>article]:h-full"><ReservationPreviewCard booking={booking} statusLabel="Confirmado" onDelete={onDeleteBooking} isDeleting={isDeletingBooking} /></div>
-              : <ReservationPreviewCard key={booking.id} booking={booking} statusLabel="Confirmado" onDelete={onDeleteBooking} isDeleting={isDeletingBooking} />)}
+              ? <div key={booking.id} className="tw:w-[min(100%,340px)] tw:shrink-0 tw:snap-start tw:[&>article]:h-full"><ReservationPreviewCard booking={booking} onDelete={onDeleteBooking} isDeleting={isDeletingBooking} onOpenDetails={onOpenBookingDetails} /></div>
+              : <ReservationPreviewCard key={booking.id} booking={booking} onDelete={onDeleteBooking} isDeleting={isDeletingBooking} onOpenDetails={onOpenBookingDetails} />)}
           </div>
           {layout === "carousel" && scrollState.overflow && <p className="tw:mt-2 tw:text-xs tw:text-muted-foreground">Use as setas ou deslize para ver mais reservas.</p>}
         </> : (

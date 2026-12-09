@@ -3,6 +3,8 @@ export interface Resource {
   type: "daily" | "hourly"
   name: string
   description?: string
+  requiresGuestList?: boolean
+  bookingFeeCents?: number | null
 }
 
 export const RESOURCES: Resource[] = [

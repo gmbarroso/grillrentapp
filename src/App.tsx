@@ -8,12 +8,16 @@ import { LoadingProvider } from "./context/LoadingContext"
 import { ToastProvider } from "./context/ToastContext"
 import { AppRoutes } from "./routes"
 import { swrConfig } from "./config/swr-config"
+import { Suspense, lazy } from "react"
+
+const DemoRoleSwitcher = import.meta.env.DEV ? lazy(() => import("./dev/DemoRoleSwitcher")) : null
 
 // Cada rota define sua estrutura: painel, autenticação ou primeiro acesso.
 function AppContent() {
   return (
     <div className="shadcn-pilot tw:flex tw:min-h-dvh tw:flex-col tw:bg-background tw:text-foreground">
       <main className="tw:flex-1"><AppRoutes /></main>
+      {DemoRoleSwitcher && <Suspense fallback={null}><DemoRoleSwitcher /></Suspense>}
     </div>
   )
 }

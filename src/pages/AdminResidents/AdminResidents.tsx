@@ -17,6 +17,8 @@ import { readStoredOrganizationSlug } from "../../utils/organization-session"
 import { meetsPasswordPolicy, PASSWORD_POLICY_MESSAGE } from "../../utils/passwordPolicy"
 import type { User } from "../../types"
 import { styles as uiStyles } from "./AdminResidents.styles"
+import { GUEST_LIST_FEATURE_ENABLED } from "../../utils/features"
+import DoormanAccountsSection from "./DoormanAccountsSection"
 
 interface ResidentRow {
   id: string
@@ -302,6 +304,8 @@ const AdminResidents = () => {
           className={uiStyles("admin-residents-pagination pagination-separated")}
         />
       ) : null}
+
+      {GUEST_LIST_FEATURE_ENABLED && <DoormanAccountsSection />}
 
       <Modal isOpen={isCreateModalOpen} onClose={closeCreateModal}>
         <div className={uiStyles("resident-modal")}>

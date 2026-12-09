@@ -1,4 +1,5 @@
 export * from "./Booking"
+export * from "./Guest"
 export * from "./Message"
 export * from "./Notice"
 export * from "./Organization"

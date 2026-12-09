@@ -4,7 +4,7 @@ export interface User {
   email: string | null
   apartment: string
   block: number
-  role: "resident" | "admin"
+  role: "resident" | "admin" | "doorman"
 }
 
 export interface OnboardingFlags {

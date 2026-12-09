@@ -3,11 +3,11 @@ import { FileUp, Plus, Trash2, Users } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
 import { MAX_GUESTS, MAX_NAME_LENGTH, normalizeName, parseGuestCsv } from "./guestCsv"
-import { usePrototype, type GuestEvent } from "./prototypeStore"
+import { usePrototype, type Booking } from "./prototypeStore"
 
 const MAX_CSV_BYTES = 200 * 1024
 
-export function GuestListEditor({ event }: { event: GuestEvent }) {
+export function GuestListEditor({ booking: event }: { booking: Booking }) {
   const { addGuests, removeGuest } = usePrototype()
   const [name, setName] = useState("")
   const [document, setDocument] = useState("")
@@ -91,7 +91,7 @@ export function GuestListEditor({ event }: { event: GuestEvent }) {
           {event.guests.length} {event.guests.length === 1 ? "convidado" : "convidados"}
         </h3>
         {event.guests.length === 0 ? (
-          <p className="tw:rounded-lg tw:bg-muted tw:p-4 tw:text-sm tw:text-muted-foreground">Nenhum convidado ainda. Adicione pelo menos um para confirmar a reserva.</p>
+          <p className="tw:rounded-lg tw:bg-muted tw:p-4 tw:text-sm tw:text-muted-foreground">Nenhum convidado ainda. Adicione pelo menos um para concluir a reserva.</p>
         ) : (
           <ul className="tw:m-0 tw:flex tw:max-h-80 tw:list-none tw:flex-col tw:divide-y tw:divide-border tw:overflow-y-auto tw:rounded-lg tw:border tw:border-border tw:p-0">
             {event.guests.map((guest) => (
@@ -100,7 +100,11 @@ export function GuestListEditor({ event }: { event: GuestEvent }) {
                   <span className="tw:truncate tw:text-sm tw:font-medium">{guest.name}</span>
                   {guest.document && <span className="tw:text-xs tw:text-muted-foreground">{guest.document}</span>}
                 </span>
-                <Button type="button" variant="ghost" size="icon" onClick={() => removeGuest(event.id, guest.id)} aria-label={`Remover ${guest.name}`}>
+                <Button type="button" variant="ghost" size="icon" onClick={() => {
+                    if (!removeGuest(event.id, guest.id)) {
+                      setFeedback({ tone: "error", text: "A reserva confirmada precisa de pelo menos um convidado. Adicione outro antes de remover." })
+                    }
+                  }} aria-label={`Remover ${guest.name}`}>
                   <Trash2 aria-hidden="true" />
                 </Button>
               </li>

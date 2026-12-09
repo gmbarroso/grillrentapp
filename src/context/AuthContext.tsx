@@ -50,8 +50,9 @@ const PUBLIC_AUTH_PATHS = new Set([
   "/signup",
   "/forgot-password",
   "/reset-password",
-  ...(import.meta.env.DEV ? ["/prototipo/convidados"] : []),
 ])
+const isPublicAuthPath = (pathname: string) =>
+  PUBLIC_AUTH_PATHS.has(pathname) || (import.meta.env.DEV && (pathname === "/prototipo" || pathname.startsWith("/prototipo/")))
 const PROFILE_BEARER_FALLBACK_ENABLED = (process.env.REACT_APP_AUTH_PROFILE_BEARER_FALLBACK ?? "true").toLowerCase() !== "false"
 const defaultOnboardingState: OnboardingFlags = {
   mustProvideEmail: false,
@@ -78,7 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const redirectToLogin = useCallback(() => {
     if (typeof window === "undefined") return
-    if (!PUBLIC_AUTH_PATHS.has(window.location.pathname)) {
+    if (!isPublicAuthPath(window.location.pathname)) {
       window.location.replace("/login")
     }
   }, [])
@@ -128,7 +129,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (!isUserLoading && userError) {
       if (loginInFlightRef.current) return
-      if (!PUBLIC_AUTH_PATHS.has(window.location.pathname)) {
+      if (!isPublicAuthPath(window.location.pathname)) {
         handleUnauthorized()
       }
       setIsAuthResolved(true)

@@ -178,7 +178,7 @@ export const AppRoutes = () => {
       <Route path="/signup" element={<SignUp />} />
       {GuestListPrototype && (
         <Route
-          path="/prototipo/convidados"
+          path="/prototipo/*"
           element={
             <Suspense fallback={<LoadingSpinner />}>
               <GuestListPrototype />

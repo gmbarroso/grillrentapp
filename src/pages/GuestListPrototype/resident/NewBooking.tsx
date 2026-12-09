@@ -6,7 +6,7 @@ import { Card, CardContent } from "../../../components/ui/card"
 import { Input } from "../../../components/ui/input"
 import { formatCurrency, toLocalISODate } from "../formatters"
 import { requiresGuestList, requiresPayment, usePrototype } from "../prototypeStore"
-import { BASE_PATH, PageHeader } from "../shared"
+import { BASE_PATH } from "../shared"
 
 const HOURS = Array.from({ length: 15 }, (_, index) => index + 8)
 
@@ -34,8 +34,8 @@ export function NewBooking() {
   }
 
   return (
-    <form onSubmit={submit} className="tw:flex tw:flex-col tw:gap-6">
-      <PageHeader eyebrow="Nova reserva" title="O que você quer reservar?" />
+    <form onSubmit={submit} aria-labelledby="new-booking-title" className="tw:flex tw:flex-col tw:gap-4">
+      <h2 id="new-booking-title" className="tw:text-lg tw:font-semibold">Nova reserva</h2>
 
       <fieldset className="tw:m-0 tw:grid tw:gap-3 tw:border-0 tw:p-0 tw:sm:grid-cols-2">
         <legend className="tw:sr-only">Recurso</legend>

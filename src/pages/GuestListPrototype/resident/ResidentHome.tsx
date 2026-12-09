@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom"
-import { AlertCircle, CalendarPlus, ChevronRight } from "lucide-react"
+import { AlertCircle, ArrowRight, CalendarDays, ChevronRight, IdCard } from "lucide-react"
+import QuickActionCard from "../../../components/QuickActionCard/QuickActionCard"
 import { Button } from "../../../components/ui/button"
-import { Card, CardContent } from "../../../components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card"
 import { formatRemaining, formatShortDate, toLocalISODate } from "../formatters"
 import { getEffectiveStatus, RESIDENT, usePrototype } from "../prototypeStore"
-import { BASE_PATH, describeSchedule, getPendingReason, PageHeader } from "../shared"
+import { BASE_PATH, describeSchedule, getPendingReason } from "../shared"
 
 export function ResidentHome() {
-  const { bookings, getResource, now } = usePrototype()
+  const { bookings, getResource, now, viewAs } = usePrototype()
   const mine = bookings.filter((booking) => booking.isMine)
   const pending = mine.filter((booking) => getEffectiveStatus(booking, now) === "pending")
   const upcoming = mine
@@ -16,18 +17,11 @@ export function ResidentHome() {
     .slice(0, 3)
 
   return (
-    <div className="tw:flex tw:flex-col tw:gap-6">
-      <PageHeader
-        eyebrow={RESIDENT.unit}
-        title={`Olá, ${RESIDENT.name.split(" ")[0]}`}
-        action={
-          <Button asChild className="tw:h-11">
-            <Link to={`${BASE_PATH}/morador/reservar`}>
-              <CalendarPlus aria-hidden="true" /> Nova reserva
-            </Link>
-          </Button>
-        }
-      />
+    <div className="shadcn-pilot tw:flex tw:min-w-0 tw:flex-col tw:gap-6">
+      <header className="tw:flex tw:flex-col tw:gap-1">
+        <h2 className="tw:text-2xl tw:font-semibold tw:tracking-tight">Bem-vindo, {RESIDENT.name}</h2>
+        <p className="tw:text-sm tw:text-muted-foreground">Apt 302 - Bloco 1</p>
+      </header>
 
       {pending.map((booking) => {
         const resource = getResource(booking.resourceId)
@@ -54,37 +48,53 @@ export function ResidentHome() {
         )
       })}
 
-      <section aria-labelledby="upcoming-title" className="tw:flex tw:flex-col tw:gap-3">
-        <h2 id="upcoming-title" className="tw:text-base tw:font-semibold">Próximas reservas</h2>
-        {upcoming.length === 0 ? (
-          <Card>
-            <CardContent className="tw:text-sm tw:text-muted-foreground">Você ainda não tem reservas confirmadas.</CardContent>
-          </Card>
-        ) : (
-          <ul className="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-2 tw:p-0">
-            {upcoming.map((booking) => {
-              const resource = getResource(booking.resourceId)
-              return (
-                <li key={booking.id}>
-                  <Link
-                    to={`${BASE_PATH}/morador/reservas/${booking.id}`}
-                    className="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:rounded-xl tw:border tw:border-border tw:bg-card tw:p-4 tw:text-foreground tw:no-underline tw:hover:bg-accent"
-                  >
-                    <span className="tw:flex tw:flex-col">
-                      <span className="tw:font-medium">{resource?.name}</span>
-                      <span className="tw:text-sm tw:text-muted-foreground">
-                        {formatShortDate(booking.date)} · {describeSchedule(booking, resource)}
-                        {booking.guests.length > 0 && ` · ${booking.guests.length} convidados`}
-                      </span>
-                    </span>
-                    <ChevronRight className="tw:size-4 tw:text-muted-foreground" aria-hidden="true" />
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+      <div className="tw:grid tw:grid-cols-1 tw:gap-4 tw:min-[901px]:grid-cols-2">
+        <QuickActionCard title="Nova Reserva" subtitle="Agendar quadra, salão ou churrasqueira" to={`${BASE_PATH}/morador/reservas`} icon={CalendarDays} />
+        {viewAs === "admin" && (
+          <QuickActionCard title="Funcionários" subtitle="Cadastrar porteiros e acessos" to={`${BASE_PATH}/admin/funcionarios`} icon={IdCard} tone="yellow" />
         )}
-      </section>
+      </div>
+
+      <Card className="tw:min-w-0">
+        <CardHeader className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+          <CardTitle>
+            <h3 className="tw:text-lg tw:font-semibold">Próximas reservas</h3>
+          </CardTitle>
+          <Button asChild variant="ghost" size="sm" className="tw:text-primary">
+            <Link to={`${BASE_PATH}/morador/reservas`}>
+              Ver todas <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {upcoming.length === 0 ? (
+            <p className="tw:text-sm tw:text-muted-foreground">Você ainda não tem reservas confirmadas.</p>
+          ) : (
+            <ul className="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-2 tw:p-0">
+              {upcoming.map((booking) => {
+                const resource = getResource(booking.resourceId)
+                return (
+                  <li key={booking.id}>
+                    <Link
+                      to={`${BASE_PATH}/morador/reservas/${booking.id}`}
+                      className="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:rounded-lg tw:border tw:border-border tw:p-3 tw:text-foreground tw:no-underline tw:hover:bg-accent"
+                    >
+                      <span className="tw:flex tw:flex-col">
+                        <span className="tw:font-medium">{resource?.name}</span>
+                        <span className="tw:text-sm tw:text-muted-foreground">
+                          {formatShortDate(booking.date)} · {describeSchedule(booking, resource)}
+                          {booking.guests.length > 0 && ` · ${booking.guests.length} convidados`}
+                        </span>
+                      </span>
+                      <ChevronRight className="tw:size-4 tw:text-muted-foreground" aria-hidden="true" />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

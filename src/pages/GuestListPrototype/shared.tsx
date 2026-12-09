@@ -10,7 +10,7 @@ export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: 
     <div className="tw:flex tw:flex-col tw:gap-3 tw:sm:flex-row tw:sm:items-end tw:sm:justify-between">
       <div className="tw:flex tw:flex-col tw:gap-1">
         {eyebrow && <p className="tw:text-sm tw:font-semibold tw:text-primary">{eyebrow}</p>}
-        <h1 className="tw:text-balance tw:text-2xl tw:font-semibold tw:tracking-tight tw:first-letter:uppercase">{title}</h1>
+        <h2 className="tw:text-balance tw:text-2xl tw:font-semibold tw:tracking-tight tw:first-letter:uppercase">{title}</h2>
         {description && <p className="tw:text-pretty tw:text-sm tw:leading-relaxed tw:text-muted-foreground">{description}</p>}
       </div>
       {action}

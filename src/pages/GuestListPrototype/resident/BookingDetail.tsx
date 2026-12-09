@@ -90,7 +90,7 @@ export function BookingDetail() {
 
       <div className="tw:flex tw:flex-col tw:gap-1">
         <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-          <h1 className="tw:text-2xl tw:font-semibold tw:tracking-tight">{resource.name}</h1>
+          <h2 className="tw:text-2xl tw:font-semibold tw:tracking-tight">{resource.name}</h2>
           <BookingStatusBadge booking={booking} now={now} />
         </div>
         <p className="tw:text-sm tw:text-muted-foreground tw:first-letter:uppercase">

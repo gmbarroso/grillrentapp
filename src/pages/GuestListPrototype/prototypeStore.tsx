@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { toLocalISODate } from "./formatters"
 import { MAX_GUESTS, type GuestInput } from "./guestCsv"
 
+export type ViewAs = "resident" | "admin" | "doorman"
 export type ResourceType = "daily" | "hourly"
 export type PaymentStatus = "unpaid" | "processing" | "paid"
 export type BookingStatus = "pending" | "confirmed" | "expired"
@@ -127,6 +128,8 @@ export const hasConflict = (bookings: Booking[], resource: Resource, input: NewB
 
 interface PrototypeState extends PrototypeData {
   now: number
+  viewAs: ViewAs
+  setViewAs: (viewAs: ViewAs) => void
   getResource: (resourceId: string) => Resource | undefined
   createBooking: (input: NewBookingInput) => { booking?: Booking; error?: string }
   startPayment: (bookingId: string) => void
@@ -149,6 +152,10 @@ const PrototypeContext = createContext<PrototypeState | null>(null)
 export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<PrototypeData>(createInitialData)
   const [now, setNow] = useState(() => Date.now())
+  const [viewAs, setViewAs] = useState<ViewAs>(() => {
+    const { pathname } = window.location
+    return pathname.includes("/porteiro") ? "doorman" : pathname.includes("/admin") ? "admin" : "resident"
+  })
   const paymentTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
 
   useEffect(() => {
@@ -195,6 +202,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     return {
       ...data,
       now,
+      viewAs,
+      setViewAs,
       getResource,
       currentDoorman,
       createBooking: (input) => {
@@ -282,9 +291,10 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
         paymentTimers.current.forEach(clearTimeout)
         paymentTimers.current.clear()
         setData(createInitialData())
+        setViewAs("resident")
       },
     }
-  }, [data, now, startPayment, confirmPaymentNow, updateBooking])
+  }, [data, now, viewAs, startPayment, confirmPaymentNow, updateBooking])
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>
 }

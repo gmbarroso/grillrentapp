@@ -4,6 +4,7 @@ import { Card, CardContent } from "../../../components/ui/card"
 import { formatShortDate } from "../formatters"
 import { getEffectiveStatus, usePrototype } from "../prototypeStore"
 import { BASE_PATH, BookingStatusBadge, describeSchedule, getPendingReason, PageHeader } from "../shared"
+import { NewBooking } from "./NewBooking"
 
 export function MyBookings() {
   const { bookings, getResource, now } = usePrototype()
@@ -12,8 +13,9 @@ export function MyBookings() {
     .sort((a, b) => Number(getEffectiveStatus(b, now) === "pending") - Number(getEffectiveStatus(a, now) === "pending") || a.date.localeCompare(b.date))
 
   return (
-    <div className="tw:flex tw:flex-col tw:gap-6">
-      <PageHeader eyebrow="Minhas reservas" title="Suas reservas" description="Toque numa reserva para pagar, editar a lista de convidados ou ver os detalhes." />
+    <div className="shadcn-pilot tw:flex tw:flex-col tw:gap-8">
+      <section className="tw:flex tw:flex-col tw:gap-3">
+      <PageHeader title="Minhas próximas reservas" description="Toque numa reserva para pagar, editar a lista de convidados ou ver os detalhes." />
       {mine.length === 0 ? (
         <Card>
           <CardContent className="tw:text-sm tw:text-muted-foreground">Nenhuma reserva ainda.</CardContent>
@@ -49,6 +51,8 @@ export function MyBookings() {
           })}
         </ul>
       )}
+      </section>
+      <NewBooking />
     </div>
   )
 }
